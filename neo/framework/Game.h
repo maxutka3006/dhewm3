@@ -43,6 +43,7 @@ class idRenderModelManager;
 class idUserInterface;
 class idUserInterfaceManager;
 class idNetworkSystem;
+class idAdvDebugProvider;
 
 /*
 ===============================================================================
@@ -85,6 +86,9 @@ public:
 
 	// Shut down the entire game.
 	virtual void				Shutdown( void ) = 0;
+
+	// ADVMENU: introspection provider implemented by the game module.
+	virtual idAdvDebugProvider *	GetAdvDebugProvider( void ) { return NULL; }
 
 	// Set the local client number. Distinguishes listen ( == 0 ) / dedicated ( == -1 )
 	virtual void				SetLocalClient( int clientNum ) = 0;

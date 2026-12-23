@@ -684,6 +684,7 @@ endfunction()
 add_globbed_headers(src_renderer "renderer")
 
 set(src_framework
+	framework/AdvDebugProvider.cpp
 	framework/CVarSystem.cpp
 	framework/CmdSystem.cpp
 	framework/Common.cpp
@@ -920,6 +921,7 @@ set(src_game
 	game/Entity.cpp
 	game/BrittleFracture.cpp
 	game/Fx.cpp
+	game/AdvDebugProvider.cpp
 	game/GameEdit.cpp
 	game/Game_local.cpp
 	game/Game_network.cpp
@@ -996,6 +998,7 @@ set(src_d3xp
 	d3xp/Fx.cpp
 	d3xp/GameEdit.cpp
 	d3xp/Game_local.cpp
+	d3xp/AdvDebugProvider.cpp
 	d3xp/Game_network.cpp
 	d3xp/Item.cpp
 	d3xp/IK.cpp
@@ -1304,6 +1307,106 @@ endif()
 
 source_group(TREE ${CMAKE_CURRENT_SOURCE_DIR} PREFIX neo FILES ${src_idlib})
 
+# ---------------------------------------------------------------------------
+# TypeInfoGen: console tool that parses the game headers and writes
+# GameTypeInfo.h (class / enum / constant tables with member offsets that the
+# C++ compiler computes in the generated file).
+# ---------------------------------------------------------------------------
+add_executable(TypeInfoGen
+		TypeInfo/main.cpp
+		TypeInfo/TypeInfoGen.cpp
+		framework/CmdSystem.cpp
+		framework/CVarSystem.cpp
+		framework/File.cpp
+		framework/FileSystem.cpp
+		framework/miniz/miniz.c
+		framework/minizip/ioapi.c
+		framework/minizip/unzip.cpp
+	)
+	target_link_libraries(TypeInfoGen idlib ${CURL_LIBRARY})
+	if(MSVC)
+		target_compile_definitions(TypeInfoGen PRIVATE ID_TYPEINFO _ALLOW_KEYWORD_MACROS)
+	else()
+		target_compile_definitions(TypeInfoGen PRIVATE ID_TYPEINFO)
+	endif()
+	source_group(TREE ${CMAKE_CURRENT_SOURCE_DIR} PREFIX neo FILES
+		TypeInfo/main.cpp TypeInfo/TypeInfoGen.cpp TypeInfo/TypeInfoGen.h)
+
+	# headers the generated tables are built from; touching one of them makes
+	# the generator run again on the next build
+	file(GLOB_RECURSE typeinfo_game_headers RELATIVE "${CMAKE_CURRENT_SOURCE_DIR}" "game/*.h")
+	list(REMOVE_ITEM typeinfo_game_headers "game/gamesys/GameTypeInfo.h")
+	file(GLOB_RECURSE typeinfo_d3xp_headers RELATIVE "${CMAKE_CURRENT_SOURCE_DIR}" "d3xp/*.h")
+	list(REMOVE_ITEM typeinfo_d3xp_headers "d3xp/gamesys/GameTypeInfo.h")
+
+	if(BASE)
+		set(TYPEINFO_BASE_HEADER "${CMAKE_CURRENT_SOURCE_DIR}/game/gamesys/GameTypeInfo.h")
+		set(TYPEINFO_BASE_HELPER "${CMAKE_CURRENT_SOURCE_DIR}/game/gamesys/TypeInfo_GenHelper.cpp")
+		add_custom_command(
+			OUTPUT "${TYPEINFO_BASE_HEADER}"
+			COMMAND $<TARGET_FILE:TypeInfoGen>
+				"${TYPEINFO_BASE_HELPER}"
+				"${TYPEINFO_BASE_HEADER}"
+				"-I${CMAKE_CURRENT_SOURCE_DIR}" "-I${CMAKE_CURRENT_SOURCE_DIR}/game" "-I${CMAKE_CURRENT_BINARY_DIR}"
+				"__cplusplus 201103L" "GAME_DLL" "ID_TYPEINFO"
+			DEPENDS TypeInfoGen "${TYPEINFO_BASE_HELPER}" ${typeinfo_game_headers}
+			WORKING_DIRECTORY "${CMAKE_CURRENT_SOURCE_DIR}"
+			COMMENT "Generating game/gamesys/GameTypeInfo.h"
+			VERBATIM
+		)
+		set_source_files_properties("${TYPEINFO_BASE_HEADER}" PROPERTIES GENERATED TRUE)
+		list(APPEND src_game "${TYPEINFO_BASE_HEADER}")
+	endif()
+
+	# engine side (framework, renderer, sound, ui, cm) for the ADVMENU
+	# subsystem inspector
+	set(TYPEINFO_ENGINE_HEADER "${CMAKE_CURRENT_SOURCE_DIR}/framework/EngineTypeInfo.h")
+	set(TYPEINFO_ENGINE_HELPER "${CMAKE_CURRENT_SOURCE_DIR}/framework/TypeInfo_GenHelper.cpp")
+	file(GLOB_RECURSE typeinfo_engine_headers RELATIVE "${CMAKE_CURRENT_SOURCE_DIR}" "framework/*.h" "renderer/*.h" "sound/*.h" "ui/*.h" "cm/*.h")
+	list(REMOVE_ITEM typeinfo_engine_headers "framework/EngineTypeInfo.h")
+	# the generator only needs the target OS and pointer size to parse the
+	# engine platform headers; the generated header is evaluated by the
+	# compiler with the real defines
+	set(typeinfo_engine_defines
+		"__cplusplus 201103L"
+		"ID_TYPEINFO"
+		"D3_OSTYPE \"${os}\""
+		"D3_SIZEOFPTR ${CMAKE_SIZEOF_VOID_P}"
+	)
+	add_custom_command(
+		OUTPUT "${TYPEINFO_ENGINE_HEADER}"
+		COMMAND $<TARGET_FILE:TypeInfoGen>
+			"${TYPEINFO_ENGINE_HELPER}"
+			"${TYPEINFO_ENGINE_HEADER}"
+			"-I${CMAKE_CURRENT_SOURCE_DIR}" "-I${CMAKE_CURRENT_SOURCE_DIR}/framework" "-I${CMAKE_CURRENT_BINARY_DIR}"
+			${typeinfo_engine_defines}
+		DEPENDS TypeInfoGen "${TYPEINFO_ENGINE_HELPER}" ${typeinfo_engine_headers}
+		WORKING_DIRECTORY "${CMAKE_CURRENT_SOURCE_DIR}"
+		COMMENT "Generating framework/EngineTypeInfo.h"
+		VERBATIM
+	)
+	set_source_files_properties("${TYPEINFO_ENGINE_HEADER}" PROPERTIES GENERATED TRUE)
+	list(APPEND src_core "${TYPEINFO_ENGINE_HEADER}")
+
+	if(D3XP)
+		set(TYPEINFO_D3XP_HEADER "${CMAKE_CURRENT_SOURCE_DIR}/d3xp/gamesys/GameTypeInfo.h")
+		set(TYPEINFO_D3XP_HELPER "${CMAKE_CURRENT_SOURCE_DIR}/d3xp/gamesys/TypeInfo_GenHelper.cpp")
+		add_custom_command(
+			OUTPUT "${TYPEINFO_D3XP_HEADER}"
+			COMMAND $<TARGET_FILE:TypeInfoGen>
+				"${TYPEINFO_D3XP_HELPER}"
+				"${TYPEINFO_D3XP_HEADER}"
+				"-I${CMAKE_CURRENT_SOURCE_DIR}" "-I${CMAKE_CURRENT_SOURCE_DIR}/game" "-I${CMAKE_CURRENT_BINARY_DIR}"
+				"__cplusplus 201103L" "GAME_DLL" "ID_TYPEINFO" "_D3XP" "CTF"
+			DEPENDS TypeInfoGen "${TYPEINFO_D3XP_HELPER}" ${typeinfo_d3xp_headers}
+			WORKING_DIRECTORY "${CMAKE_CURRENT_SOURCE_DIR}"
+			COMMENT "Generating d3xp/gamesys/GameTypeInfo.h"
+			VERBATIM
+		)
+		set_source_files_properties("${TYPEINFO_D3XP_HEADER}" PROPERTIES GENERATED TRUE)
+		list(APPEND src_d3xp "${TYPEINFO_D3XP_HEADER}")
+	endif()
+
 if(HARDLINK_GAME)
 	if(BASE)
 		set(src_core ${src_core} ${src_game})
@@ -1404,11 +1507,13 @@ if(BASE AND NOT HARDLINK_GAME)
 	else()
 		add_library(base SHARED ${src_game})
 	endif()
+
+	add_dependencies(base TypeInfoGen)
 	
 	source_group(TREE ${CMAKE_CURRENT_SOURCE_DIR} PREFIX neo FILES ${src_game})
 	
 	set_target_properties(base PROPERTIES PREFIX "")
-	set_target_properties(base PROPERTIES COMPILE_DEFINITIONS "GAME_DLL")
+	set_target_properties(base PROPERTIES COMPILE_DEFINITIONS "GAME_DLL;ID_TYPEINFO")
 	target_include_directories(base PRIVATE "${CMAKE_SOURCE_DIR}/game")
 	set_target_properties(base PROPERTIES LINK_FLAGS "${ldflags}")
 	set_target_properties(base PROPERTIES INSTALL_NAME_DIR "@executable_path")
@@ -1435,9 +1540,11 @@ if(D3XP AND NOT HARDLINK_GAME)
 	else()
 		add_library(d3xp SHARED ${src_d3xp})
 	endif()
+
+	add_dependencies(d3xp TypeInfoGen)
 	source_group(TREE ${CMAKE_CURRENT_SOURCE_DIR} PREFIX neo FILES ${src_d3xp})
 	set_target_properties(d3xp PROPERTIES PREFIX "")
-	set_target_properties(d3xp PROPERTIES COMPILE_DEFINITIONS "GAME_DLL;_D3XP;CTF")
+	set_target_properties(d3xp PROPERTIES COMPILE_DEFINITIONS "GAME_DLL;_D3XP;CTF;ID_TYPEINFO")
 	target_include_directories(d3xp PRIVATE "${CMAKE_SOURCE_DIR}/d3xp")
 	set_target_properties(d3xp PROPERTIES LINK_FLAGS "${ldflags}")
 	set_target_properties(d3xp PROPERTIES INSTALL_NAME_DIR "@executable_path")

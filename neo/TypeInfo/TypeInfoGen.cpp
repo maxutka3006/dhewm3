@@ -30,6 +30,9 @@ If you have questions concerning this license or the applicable additional terms
 
 #include "TypeInfo/TypeInfoGen.h"
 
+#include "framework/Common.h"
+#include "framework/FileSystem.h"
+
 #define TYPE_INFO_GEN_VERSION		"1.0"
 
 /*
@@ -315,6 +318,8 @@ idClassTypeInfo *idTypeInfoGen::ParseClassType( const char *scope, const char *t
 	typeInfo = new idClassTypeInfo;
 	typeInfo->scope = scope;
 	typeInfo->isTemplate = isTemplate;
+	typeInfo->defaultPrivate = nextClassDefaultPrivate;
+	nextClassDefaultPrivate = false;
 
 	if ( src.CheckTokenType( TT_NAME, 0, &token ) ) {
 		typeInfo->typeName = token + templateArgs;
@@ -407,6 +412,8 @@ void idTypeInfoGen::ParseScope( const char *scope, bool isTemplate, idParser &sr
 	idStr varType;
 	bool isConst = false;
 	bool isStatic = false;
+	bool accessKnown = false;
+	bool accessPublic = !typeInfo->defaultPrivate;
 
 	indent = 1;
 	while( indent ) {
@@ -452,6 +459,8 @@ void idTypeInfoGen::ParseScope( const char *scope, bool isTemplate, idParser &sr
 			if ( !src.ExpectTokenString( ":" ) ) {
 				break;
 			}
+			accessKnown = true;
+			accessPublic = ( token == "public" );
 			varType = "";
 			isConst = false;
 			isStatic = false;
@@ -535,7 +544,8 @@ void idTypeInfoGen::ParseScope( const char *scope, bool isTemplate, idParser &sr
 
 		} else if ( token == "class" ) {
 
-			// parse class
+			// parse class (members before the first access specifier are private)
+			nextClassDefaultPrivate = true;
 			classInfo = ParseClassType( scope, "", isTemplate, false, src );
 			if ( classInfo ) {
 				classes.Append( classInfo );
@@ -572,6 +582,7 @@ void idTypeInfoGen::ParseScope( const char *scope, bool isTemplate, idParser &sr
 			if ( token == "class" ) {
 
 				// parse typedef class
+				nextClassDefaultPrivate = true;
 				classInfo = ParseClassType( scope, "", isTemplate, true, src );
 				if ( classInfo ) {
 					classes.Append( classInfo );
@@ -629,6 +640,33 @@ void idTypeInfoGen::ParseScope( const char *scope, bool isTemplate, idParser &sr
 			varType += token + " ";
 			isStatic = true;
 
+		} else if ( token == "__attribute__" || token == "__declspec" || token == "alignas" ) {
+
+			// compiler attributes: skip the balanced argument list, it is not
+			// part of the type or the variable name
+			if ( src.CheckTokenString( "(" ) ) {
+				int attrIndent = 1;
+				idToken skip;
+				while ( attrIndent > 0 && src.ReadToken( &skip ) ) {
+					if ( skip == "(" ) {
+						attrIndent++;
+					} else if ( skip == ")" ) {
+						attrIndent--;
+					}
+				}
+			}
+
+		} else if ( token == "__stdcall" || token == "__fastcall" || token == "__cdecl"
+				|| token == "__forceinline" || token == "__inline" || token == "ID_GAME_API"
+				|| token == "ID_INLINE" || token == "ID_INLINE_NOINLINE" || token == "ID_NONNULL"
+				|| token == "inline" || token == "virtual" || token == "explicit"
+				|| token == "constexpr" || token == "mutable" || token == "volatile"
+				|| token == "override" || token == "final" || token == "noexcept"
+				|| token == "nullptr" ) {
+
+			// keywords and macros of modern GCC/MSVC headers that do not
+			// describe a variable type or name; ignored
+
 		} else if ( token.type == TT_NAME ) {
 
 			assert( indent == 1 );
@@ -671,7 +709,11 @@ void idTypeInfoGen::ParseScope( const char *scope, bool isTemplate, idParser &sr
 
 				if ( src.CheckTokenString( "=" ) ) {
 
-					src.ExpectTokenString( "0" );
+					// pure virtual ("= 0") or a deleted/defaulted method; consume the
+					// specifier whatever it is so modern headers don't trip the parser
+					if ( !src.ReadToken( &token ) ) {
+						break;
+					}
 
 				} else if ( src.CheckTokenString( "{" ) ) {
 					indent++;
@@ -710,6 +752,35 @@ void idTypeInfoGen::ParseScope( const char *scope, bool isTemplate, idParser &sr
 
 					int arraySize = ParseArraySize( scope, src );
 
+					// in-class initialiser ("int x = 5;", "float f{0};", "int *p = nullptr;"):
+					// the initialiser is an expression, not a member declaration
+					if ( !arraySize && src.CheckTokenString( "=" ) ) {
+						int exprIndent = 0;
+						idToken skip;
+
+						while ( src.ReadToken( &skip ) ) {
+							if ( skip == "(" || skip == "[" || skip == "{" ) {
+								exprIndent++;
+							} else if ( skip == ")" || skip == "]" || skip == "}" ) {
+								exprIndent--;
+							} else if ( exprIndent == 0 && ( skip == ";" || skip == "," ) ) {
+								src.UnreadToken( &skip );
+								break;
+							}
+						}
+					} else if ( !arraySize && src.CheckTokenString( "{" ) ) {
+						int exprIndent = 1;
+						idToken skip;
+
+						while ( exprIndent > 0 && src.ReadToken( &skip ) ) {
+							if ( skip == "{" ) {
+								exprIndent++;
+							} else if ( skip == "}" ) {
+								exprIndent--;
+							}
+						}
+					}
+
 					if ( arraySize ) {
 						idClassVariableInfo var;
 
@@ -718,7 +789,11 @@ void idTypeInfoGen::ParseScope( const char *scope, bool isTemplate, idParser &sr
 						var.type.StripTrailing( ' ' );
 						var.type += va( "[%d]", arraySize );
 						var.bits = 0;
-						typeInfo->variables.Append( var );
+						if ( accessPublic || accessKnown ) {
+							if ( accessPublic || accessKnown ) {
+							typeInfo->variables.Append( var );
+						}
+						}
 						if ( !src.CheckTokenString( "," ) ) {
 							varType = "";
 							isConst = false;
@@ -744,7 +819,11 @@ void idTypeInfoGen::ParseScope( const char *scope, bool isTemplate, idParser &sr
 							var.type = varType;
 							var.type.StripTrailing( ' ' );
 							var.bits = bits;
+							if ( accessPublic || accessKnown ) {
+							if ( accessPublic || accessKnown ) {
 							typeInfo->variables.Append( var );
+						}
+						}
 							varType.StripTrailing( "* " );
 
 						} else if ( src.CheckTokenString( ";" ) ) {
@@ -754,7 +833,11 @@ void idTypeInfoGen::ParseScope( const char *scope, bool isTemplate, idParser &sr
 							var.type = varType;
 							var.type.StripTrailing( ' ' );
 							var.bits = bits;
+							if ( accessPublic || accessKnown ) {
+							if ( accessPublic || accessKnown ) {
 							typeInfo->variables.Append( var );
+						}
+						}
 							varType = "";
 							isConst = false;
 							isStatic = false;
@@ -787,6 +870,10 @@ void idTypeInfoGen::ParseScope( const char *scope, bool isTemplate, idParser &sr
 idTypeInfoGen::AddDefine
 ================
 */
+void idTypeInfoGen::AddIncludePath( const char *path ) {
+	includePaths.Append( path );
+}
+
 void idTypeInfoGen::AddDefine( const char *define ) {
 	defines.Append( define );
 }
@@ -799,21 +886,51 @@ idTypeInfoGen::CreateTypeInfo
 void idTypeInfoGen::CreateTypeInfo( const char *path ) {
 	int i, j, inheritance;
 	idStr fileName;
-	idFileList *files;
+	idStrList fileNames;
 	idParser src;
 
-	common->Printf( "Type Info Generator v"TYPE_INFO_GEN_VERSION" (c) 2004 id Software\n" );
+	common->Printf( "Type Info Generator v" TYPE_INFO_GEN_VERSION " (c) 2004 id Software\n" );
 	common->Printf( "%s\n", path );
 
-	files = fileSystem->ListFilesTree( path, ".cpp" );
+	// Normalise separators: on Windows the compiler and the caller may hand
+	// over backslashes, the lexer and the include resolver expect forward ones.
+	idStr sourcePath = path;
+	sourcePath.Replace( "\\", "/" );
 
-	for ( i = 0; i < files->GetNumFiles(); i++ ) {
+	// A single file (the umbrella header of a game module). A directory is
+	// accepted for backwards compatibility and maps to its helper file.
+	if ( sourcePath.Length() > 4 && idStr::Icmp( sourcePath.Right( 4 ), ".cpp" ) == 0 ) {
+		fileNames.Append( sourcePath );
+	} else {
+		if ( sourcePath.Length() && sourcePath[sourcePath.Length() - 1] != '/' ) {
+			sourcePath += "/";
+		}
+		sourcePath += "TypeInfo_GenHelper.cpp";
+		fileNames.Append( sourcePath );
+	}
 
-		fileName = fileSystem->RelativePathToOSPath( files->GetFile( i ) );
+	for ( i = 0; i < fileNames.Num(); i++ ) {
+
+		fileName = fileNames[i];
+		fileName.Replace( "\\", "/" );
 
 		common->Printf( "processing '%s' for type info...\n", fileName.c_str() );
 
-		if ( !src.LoadFile( fileName, true ) ) {
+		// Game headers include engine headers like "idlib/containers/StrList.h"
+		// relative to the neo/ root, which is two directories above the module's
+		// gamesys/ folder (neo/game/gamesys, neo/d3xp/gamesys).
+		{
+			idStr includePath = fileName;
+			includePath.StripFilename();
+			includePath += "/../..";
+			src.SetIncludePath( includePath );
+		}
+
+		for ( j = 0; j < includePaths.Num(); j++ ) {
+			idParser::AddIncludePath( includePaths[j].c_str() );
+		}
+
+		if ( !src.LoadFile( fileName.c_str(), true ) ) {
 			common->Warning( "couldn't load %s", fileName.c_str() );
 			continue;
 		}
@@ -832,8 +949,6 @@ void idTypeInfoGen::CreateTypeInfo( const char *path ) {
 
 		break;
 	}
-
-	fileSystem->FreeFileList( files );
 
 	numTemplates = 0;
 	for ( i = 0; i < classes.Num(); i++ ) {
@@ -874,17 +989,39 @@ void CleanName( idStr &name ) {
 
 /*
 ================
+TypeInfoWrite
+
+printf-style writer used by WriteTypeInfo (the output is a generated C++
+header, so the generator does not depend on the runtime file system)
+================
+*/
+static void TypeInfoWrite( FILE *file, const char *fmt, ... ) {
+	char buffer[4096];
+	va_list argptr;
+
+	va_start( argptr, fmt );
+	idStr::vsnPrintf( buffer, sizeof( buffer ), fmt, argptr );
+	va_end( argptr );
+
+	fputs( buffer, file );
+}
+
+/*
+================
 idTypeInfoGen::WriteTypeInfo
 ================
 */
 void idTypeInfoGen::WriteTypeInfo( const char *fileName ) const {
 	int i, j;
 	idStr path, define;
-	idFile *file;
+	FILE *file;
 
-	path = fileSystem->RelativePathToOSPath( fileName );
+	path = fileName;
+	path.Replace( "\\", "/" );
 
-	file = fileSystem->OpenExplicitFileWrite( path );
+	// The generator writes the header directly through stdio: the game file
+	// system is not initialised for this standalone build tool.
+	file = fopen( path.c_str(), "wb" );
 	if ( !file ) {
 		common->Warning( "couldn't open %s", path.c_str() );
 		return;
@@ -896,15 +1033,21 @@ void idTypeInfoGen::WriteTypeInfo( const char *fileName ) const {
 	define.Replace( ".", "_" );
 	define.ToUpper();
 
-	file->WriteFloatString(
+	TypeInfoWrite( file,
 		"\n"
 		"#ifndef __%s__\n"
 		"#define __%s__\n"
 		"\n"
+		"#if defined( __GNUC__ ) || defined( __clang__ )\n"
+		"#define TYPEGEN_UNUSED __attribute__((unused))\n"
+		"#else\n"
+		"#define TYPEGEN_UNUSED\n"
+		"#endif\n"
+		"\n"
 		"/*\n"
 		"===================================================================================\n"
 		"\n"
-		"\tThis file has been generated with the Type Info Generator v"TYPE_INFO_GEN_VERSION" (c) 2004 id Software\n"
+		"\tThis file has been generated with the Type Info Generator v" TYPE_INFO_GEN_VERSION " (c) 2004 id Software\n"
 		"\n"
 		"\t%d constants\n"
 		"\t%d enums\n"
@@ -917,7 +1060,7 @@ void idTypeInfoGen::WriteTypeInfo( const char *fileName ) const {
 		"\n", define.c_str(), define.c_str(), constants.Num(), enums.Num(), classes.Num(),
 				numTemplates, maxInheritance, maxInheritanceClass.c_str() );
 
-	file->WriteFloatString(
+	TypeInfoWrite( file,
 		"typedef struct {\n"
 		"\t"	"const char * name;\n"
 		"\t"	"const char * type;\n"
@@ -950,15 +1093,15 @@ void idTypeInfoGen::WriteTypeInfo( const char *fileName ) const {
 		"\n" );
 
 	// constants
-	file->WriteFloatString( "static constantInfo_t constantInfo[] = {\n" );
+	TypeInfoWrite( file,  "static TYPEGEN_UNUSED constantInfo_t constantInfo[] = {\n" );
 
 	for ( i = 0; i < constants.Num(); i++ ) {
 		idConstantInfo *info = constants[i];
-		file->WriteFloatString( "\t{ \"%s\", \"%s\", \"%s\" },\n", info->type.c_str(), info->name.c_str(), info->value.c_str() );
+		TypeInfoWrite( file,  "\t{ \"%s\", \"%s\", \"%s\" },\n", info->type.c_str(), info->name.c_str(), info->value.c_str() );
 	}
 
-	file->WriteFloatString( "\t{ NULL, NULL, NULL }\n" );
-	file->WriteFloatString( "};\n\n" );
+	TypeInfoWrite( file,  "\t{ NULL, NULL, NULL }\n" );
+	TypeInfoWrite( file,  "};\n\n" );
 
 	// enum values
 	for ( i = 0; i < enums.Num(); i++ ) {
@@ -967,21 +1110,21 @@ void idTypeInfoGen::WriteTypeInfo( const char *fileName ) const {
 		idStr typeInfoName = info->scope + info->typeName;
 		CleanName( typeInfoName );
 
-		file->WriteFloatString( "static enumValueInfo_t %s_typeInfo[] = {\n", typeInfoName.c_str() );
+		TypeInfoWrite( file,  "static %senumValueInfo_t %s_typeInfo[] = {\n", info->isTemplate ? "TYPEGEN_UNUSED " : "", typeInfoName.c_str() );
 
 		for ( j = 0; j < info->values.Num(); j++ ) {
 			if ( info->isTemplate ) {
-				file->WriteFloatString( "//" );
+				TypeInfoWrite( file,  "//" );
 			}
-			file->WriteFloatString( "\t{ \"%s\", %d },\n", info->values[j].name.c_str(), info->values[j].value );
+			TypeInfoWrite( file,  "\t{ \"%s\", %d },\n", info->values[j].name.c_str(), info->values[j].value );
 		}
 
-		file->WriteFloatString( "\t{ NULL, 0 }\n" );
-		file->WriteFloatString( "};\n\n" );
+		TypeInfoWrite( file,  "\t{ NULL, 0 }\n" );
+		TypeInfoWrite( file,  "};\n\n" );
 	}
 
 	// enums
-	file->WriteFloatString( "static enumTypeInfo_t enumTypeInfo[] = {\n" );
+	TypeInfoWrite( file,  "static enumTypeInfo_t enumTypeInfo[] = {\n" );
 
 	for ( i = 0; i < enums.Num(); i++ ) {
 		idEnumTypeInfo *info = enums[i];
@@ -991,13 +1134,13 @@ void idTypeInfoGen::WriteTypeInfo( const char *fileName ) const {
 		CleanName( typeInfoName );
 
 		if ( info->isTemplate ) {
-			file->WriteFloatString( "//" );
+			TypeInfoWrite( file,  "//" );
 		}
-		file->WriteFloatString( "\t{ \"%s\", %s_typeInfo },\n", typeName.c_str(), typeInfoName.c_str() );
+		TypeInfoWrite( file,  "\t{ \"%s\", %s_typeInfo },\n", typeName.c_str(), typeInfoName.c_str() );
 	}
 
-	file->WriteFloatString( "\t{ NULL, NULL }\n" );
-	file->WriteFloatString( "};\n\n" );
+	TypeInfoWrite( file,  "\t{ NULL, NULL }\n" );
+	TypeInfoWrite( file,  "};\n\n" );
 
 	// class variables
 	for ( i = 0; i < classes.Num(); i++ ) {
@@ -1007,25 +1150,25 @@ void idTypeInfoGen::WriteTypeInfo( const char *fileName ) const {
 		idStr typeInfoName = typeName;
 		CleanName( typeInfoName );
 
-		file->WriteFloatString( "static classVariableInfo_t %s_typeInfo[] = {\n", typeInfoName.c_str() );
+		TypeInfoWrite( file,  "static %sclassVariableInfo_t %s_typeInfo[] = {\n", ( info->isTemplate || info->unnamed ) ? "TYPEGEN_UNUSED " : "", typeInfoName.c_str() );
 
 		for ( j = 0; j < info->variables.Num(); j++ ) {
 			const char *varName = info->variables[j].name.c_str();
 			const char *varType = info->variables[j].type.c_str();
 
 			if ( info->unnamed || info->isTemplate || info->variables[j].bits != 0 ) {
-				file->WriteFloatString( "//" );
+				TypeInfoWrite( file,  "//" );
 			}
-			file->WriteFloatString( "\t{ \"%s\", \"%s\", (int)(&((%s *)0)->%s), sizeof( ((%s *)0)->%s ) },\n",
+			TypeInfoWrite( file,  "\t{ \"%s\", \"%s\", (int)(size_t)(&((%s *)0)->%s), sizeof( ((%s *)0)->%s ) },\n",
 									varType, varName, typeName.c_str(), varName, typeName.c_str(), varName );
 		}
 
-		file->WriteFloatString( "\t{ NULL, 0 }\n" );
-		file->WriteFloatString( "};\n\n" );
+		TypeInfoWrite( file,  "\t{ NULL, 0 }\n" );
+		TypeInfoWrite( file,  "};\n\n" );
 	}
 
 	// classes
-	file->WriteFloatString( "static classTypeInfo_t classTypeInfo[] = {\n" );
+	TypeInfoWrite( file,  "static classTypeInfo_t classTypeInfo[] = {\n" );
 
 	for ( i = 0; i < classes.Num(); i++ ) {
 		idClassTypeInfo *info = classes[i];
@@ -1035,16 +1178,16 @@ void idTypeInfoGen::WriteTypeInfo( const char *fileName ) const {
 		CleanName( typeInfoName );
 
 		if ( info->unnamed || info->isTemplate ) {
-			file->WriteFloatString( "//" );
+			TypeInfoWrite( file,  "//" );
 		}
-		file->WriteFloatString( "\t{ \"%s\", \"%s\", sizeof(%s), %s_typeInfo },\n",
+		TypeInfoWrite( file,  "\t{ \"%s\", \"%s\", sizeof(%s), %s_typeInfo },\n",
 								typeName.c_str(), info->superType.c_str(), typeName.c_str(), typeInfoName.c_str() );
 	}
 
-	file->WriteFloatString( "\t{ NULL, NULL, 0, NULL }\n" );
-	file->WriteFloatString( "};\n\n" );
+	TypeInfoWrite( file,  "\t{ NULL, NULL, 0, NULL }\n" );
+	TypeInfoWrite( file,  "};\n\n" );
 
-	file->WriteFloatString( "#endif /* !__%s__ */\n", define.c_str() );
+	TypeInfoWrite( file,  "#endif /* !__%s__ */\n", define.c_str() );
 
-	fileSystem->CloseFile( file );
+	fclose( file );
 }

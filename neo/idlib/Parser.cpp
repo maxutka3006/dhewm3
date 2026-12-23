@@ -964,6 +964,23 @@ int idParser::ReadLine( idToken *token ) {
 idParser::Directive_include
 ================
 */
+// additional include directories searched after the primary include path
+// (used by the TypeInfoGen build tool for generated headers like config.h)
+static idStr	typeInfoExtraIncludePaths[16];
+static int		numTypeInfoExtraIncludePaths = 0;
+
+void idParser::AddIncludePath( const char *path ) {
+	if ( numTypeInfoExtraIncludePaths >= 16 ) {
+		return;
+	}
+	idStr p = path;
+	p.Replace( "\\", "/" );
+	if ( p.Length() && p[p.Length() - 1] != '/' ) {
+		p += "/";
+	}
+	typeInfoExtraIncludePaths[numTypeInfoExtraIncludePaths++] = p;
+}
+
 int idParser::Directive_include( void ) {
 	idLexer *script;
 	idToken token;
@@ -980,19 +997,44 @@ int idParser::Directive_include( void ) {
 	if ( token.type == TT_STRING ) {
 		script = new idLexer;
 		// try relative to the current file
-		path = scriptstack->GetFileName();
-		path.StripFilename();
-		path += "/";
-		path += token;
+		path = token;
+		path.Replace( "\\", "/" );
+		// system headers (POSIX, Windows SDK, C++ runtime) are never part of
+		// the game type information: ignore them instead of trying to parse
+		// their compiler specific macros
+		if ( !path.Icmpn( "/usr/", 5 ) || !path.Icmpn( "/opt/", 5 ) || !path.Icmpn( "/Library/", 9 )
+				|| path.Find( ":/Program Files", false ) != -1 || path.Find( ":/Windows Kits", false ) != -1
+				|| path.Find( "/usr/include", false ) != -1 ) {
+			delete script;
+			return true;
+		}
+		idStr includePath = scriptstack->GetFileName();
+		includePath.StripFilename();
+		includePath += "/";
+		includePath += path;
+		includePath.Replace( "\\", "/" );
+		path = includePath;
 		if ( !script->LoadFile( path, OSPath ) ) {
 			// try absolute path
 			path = token;
+			path.Replace( "\\", "/" );
 			if ( !script->LoadFile( path, OSPath ) ) {
 				// try from the include path
 				path = includepath + token;
+				path.Replace( "\\", "/" );
 				if ( !script->LoadFile( path, OSPath ) ) {
-					delete script;
-					script = NULL;
+					// try the extra include directories supplied by the caller
+					int extra;
+					for ( extra = 0; extra < numTypeInfoExtraIncludePaths; extra++ ) {
+						path = typeInfoExtraIncludePaths[extra] + token;
+						if ( script->LoadFile( path, OSPath ) ) {
+							break;
+						}
+					}
+					if ( extra >= numTypeInfoExtraIncludePaths ) {
+						delete script;
+						script = NULL;
+					}
 				}
 			}
 		}
@@ -1136,8 +1178,8 @@ int idParser::Directive_define( void ) {
 					idParser::Error( "expected define parameter" );
 					return false;
 				}
-				// if it isn't a name
-				if (token.type != TT_NAME) {
+				// variadic macros: "..." is accepted as a (last) parameter
+				if ( token.type != TT_NAME && token != "..." ) {
 					idParser::Error( "invalid define parameter" );
 					return false;
 				}
@@ -1861,8 +1903,17 @@ int idParser::Evaluate( int *intvalue, double *floatvalue, int integer ) {
 				//then it must be a define
 				define = FindHashedDefine(idParser::definehash, token.c_str());
 				if (!define) {
-					idParser::Error( "can't Evaluate '%s', not defined", token.c_str() );
-					return false;
+					// undefined macros evaluate to 0, like in the C preprocessor
+					t = new idToken( token );
+					t->type = TT_NUMBER;
+					t->subtype = TT_INTEGER | TT_VALUESVALID;
+					t->intvalue = 0;
+					t->floatvalue = 0.0;
+					t->next = NULL;
+					if (lasttoken) lasttoken->next = t;
+					else firsttoken = t;
+					lasttoken = t;
+					continue;
 				}
 				if ( !idParser::ExpandDefineIntoSource( &token, define ) ) {
 					return false;

@@ -29,6 +29,11 @@ If you have questions concerning this license or the applicable additional terms
 #include "sys/platform.h"
 #include "sys/sys_local.h"
 
+#include "framework/Licensee.h"
+#include "framework/Session.h"
+#include "framework/EventLoop.h"
+#include "idlib/containers/StrList.h"
+
 #include "TypeInfo/TypeInfoGen.h"
 
 idSession *			session = NULL;
@@ -48,9 +53,9 @@ int idEventLoop::JournalLevel( void ) const { return 0; }
 #define STDIO_PRINT( pre, post )	\
 	va_list argptr;					\
 	va_start( argptr, fmt );		\
-	printf( pre );					\
+	printf( "%s", pre );					\
 	vprintf( fmt, argptr );			\
-	printf( post );					\
+	printf( "%s", post );					\
 	va_end( argptr )
 
 
@@ -58,7 +63,7 @@ class idCommonLocal : public idCommon {
 public:
 							idCommonLocal( void ) {}
 
-	virtual void			Init( int argc, const char **argv, const char *cmdline ) {}
+	virtual void			Init( int argc, char **argv ) {}
 	virtual void			Shutdown( void ) {}
 	virtual void			Quit( void ) {}
 	virtual bool			IsInitialized( void ) const { return true; }
@@ -80,13 +85,15 @@ public:
 	virtual void			DWarning( const char *fmt, ...) { /*STDIO_PRINT( "WARNING: ", "\n" );*/ }
 	virtual void			PrintWarnings( void ) {}
 	virtual void			ClearWarnings( const char *reason ) {}
-	virtual void			Error( const char *fmt, ... ) { STDIO_PRINT( "ERROR: ", "\n" ); exit(0); }
-	virtual void			FatalError( const char *fmt, ... ) { STDIO_PRINT( "FATAL ERROR: ", "\n" ); exit(0); }
+	virtual void			Error( const char *fmt, ... ) { STDIO_PRINT( "ERROR: ", "\n" ); exit(1); }
+	virtual void			FatalError( const char *fmt, ... ) { STDIO_PRINT( "FATAL ERROR: ", "\n" ); exit(1); }
 	virtual const idLangDict *GetLanguageDict() { return NULL; }
 	virtual const char *	KeysFromBinding( const char *bind ) { return NULL; }
 	virtual const char *	BindingFromKey( const char *key ) { return NULL; }
 	virtual int				ButtonState( int key ) { return 0; }
 	virtual int				KeyState( int key ) { return 0; }
+	virtual bool			SetCallback( CallbackType cbt, FunctionPointer cb, void* userArg ) { return false; }
+	virtual bool			GetAdditionalFunction( FunctionType ft, FunctionPointer* out_fnptr, void** out_userArg ) { return false; }
 };
 
 idCVar com_developer( "developer", "0", CVAR_BOOL|CVAR_SYSTEM, "developer mode" );
@@ -103,6 +110,7 @@ idCommon *			common = &commonLocal;
 */
 
 void			Sys_Mkdir( const char *path ) {}
+void			Sys_Printf( const char *msg, ... ) { va_list ap; va_start( ap, msg ); vprintf( msg, ap ); va_end( ap ); }
 ID_TIME_T			Sys_FileTimeStamp( FILE *fp ) { return 0; }
 
 #ifdef _WIN32
@@ -202,8 +210,7 @@ idSysLocal stub
 void			idSysLocal::DebugPrintf( const char *fmt, ... ) {}
 void			idSysLocal::DebugVPrintf( const char *fmt, va_list arg ) {}
 
-double			idSysLocal::GetClockTicks( void ) { return 0.0; }
-double			idSysLocal::ClockTicksPerSecond( void ) { return 1.0; }
+unsigned int	idSysLocal::GetMilliseconds( void ) { return 0; }
 int				idSysLocal::GetProcessorId( void ) { return 0; }
 void			idSysLocal::FPU_SetFTZ( bool enable ) {}
 void			idSysLocal::FPU_SetDAZ( bool enable ) {}
@@ -247,28 +254,47 @@ int main( int argc, char** argv ) {
 	cmdSystem->Init();
 	cvarSystem->Init();
 	idCVar::RegisterStaticVars();
-	fileSystem->Init();
 
 	generator = new idTypeInfoGen;
 
+	// Source and output paths are given as plain paths (absolute or relative to
+	// the current directory); the build system sets the working directory and
+	// the preprocessor defines. Slashes are normalised for the parser.
 	if ( argc > 1 ) {
-		sourcePath = idStr( "../"SOURCE_CODE_BASE_FOLDER"/" ) + argv[1];
+		sourcePath = argv[1];
 	} else {
-		sourcePath = "../"SOURCE_CODE_BASE_FOLDER"/game";
+		sourcePath = "../" SOURCE_CODE_BASE_FOLDER "/game/gamesys/TypeInfo_GenHelper.cpp";
 	}
+	sourcePath.Replace( "\\", "/" );
 
 	if ( argc > 2 ) {
-		fileName = idStr( "../"SOURCE_CODE_BASE_FOLDER"/" ) + argv[2];
+		fileName = argv[2];
 	} else {
-		fileName = "../"SOURCE_CODE_BASE_FOLDER"/game/gamesys/GameTypeInfo.h";
+		fileName = "../" SOURCE_CODE_BASE_FOLDER "/game/gamesys/GameTypeInfo.h";
 	}
+	fileName.Replace( "\\", "/" );
 
-	if ( argc > 3 ) {
-		for ( int i = 3; i < argc; i++ ) {
-			generator->AddDefine( argv[i] );
+	// argv[3..]: preprocessor defines ("NAME" or "NAME=value", an optional
+	// leading -D is accepted) and include directories ("-I<dir>" or "-I <dir>").
+	bool haveDefines = false;
+	for ( int i = 3; i < argc; i++ ) {
+		idStr arg = argv[i];
+		if ( arg == "-I" && i + 1 < argc ) {
+			generator->AddIncludePath( argv[++i] );
+		} else if ( arg.Length() > 2 && arg[0] == '-' && arg[1] == 'I' ) {
+			generator->AddIncludePath( arg.c_str() + 2 );
+		} else {
+			if ( arg.Length() > 2 && arg[0] == '-' && arg[1] == 'D' ) {
+				arg = arg.c_str() + 2;
+			}
+			if ( arg.Length() ) {
+				generator->AddDefine( arg.c_str() );
+				haveDefines = true;
+			}
 		}
-	} else {
-		generator->AddDefine( "__cplusplus" );
+	}
+	if ( !haveDefines ) {
+		generator->AddDefine( "__cplusplus 201103L" );
 		generator->AddDefine( "GAME_DLL" );
 		generator->AddDefine( "ID_TYPEINFO" );
 	}
@@ -281,7 +307,7 @@ int main( int argc, char** argv ) {
 	fileName.Clear();
 	sourcePath.Clear();
 
-	fileSystem->Shutdown( false );
+
 	cvarSystem->Shutdown();
 	cmdSystem->Shutdown();
 	idLib::ShutDown();

@@ -365,11 +365,9 @@ ID_INLINE int idHashTable<Type>::Num( void ) const {
 	return numentries;
 }
 
-#if defined(ID_TYPEINFO)
-#define __GNUC__ 99
-#endif
-
-#if !defined(__GNUC__) || __GNUC__ < 4
+// ID_TYPEINFO is only defined when TypeInfoGen parses this header: skip the
+// block there instead of faking __GNUC__ (which leaked an undef into the TU).
+#if !defined(ID_TYPEINFO) && (!defined(__GNUC__) || __GNUC__ < 4)
 /*
 ================
 idHashTable<Type>::GetSpread
@@ -398,10 +396,6 @@ int idHashTable<Type>::GetSpread( void ) const {
 	}
 	return 100 - (error * 100 / numentries);
 }
-#endif
-
-#if defined(ID_TYPEINFO)
-#undef __GNUC__
 #endif
 
 #endif /* !__HASHTABLE_H__ */

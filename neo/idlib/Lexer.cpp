@@ -1609,20 +1609,42 @@ int idLexer::LoadFile( const char *filename, bool OSPath ) {
 		pathname = filename;
 	}
 	if ( OSPath ) {
-		fp = idLib::fileSystem->OpenExplicitFileRead( pathname );
+		// Plain OS files are read directly: the type info generator runs without
+		// an initialised game file system
+		FILE *osFile = fopen( pathname.c_str(), "rb" );
+		if ( !osFile ) {
+			return false;
+		}
+		fseek( osFile, 0, SEEK_END );
+		length = ftell( osFile );
+		fseek( osFile, 0, SEEK_SET );
+		if ( length < 0 ) {
+			fclose( osFile );
+			return false;
+		}
+		buf = (char *) Mem_Alloc( length + 1 );
+		if ( (int)fread( buf, 1, length, osFile ) != length ) {
+			fclose( osFile );
+			Mem_Free( buf );
+			return false;
+		}
+		buf[length] = '\0';
+		fclose( osFile );
+		idLexer::fileTime = 0;
+		idLexer::filename = pathname;
 	} else {
 		fp = idLib::fileSystem->OpenFileRead( pathname );
+		if ( !fp ) {
+			return false;
+		}
+		length = fp->Length();
+		buf = (char *) Mem_Alloc( length + 1 );
+		buf[length] = '\0';
+		fp->Read( buf, length );
+		idLexer::fileTime = fp->Timestamp();
+		idLexer::filename = fp->GetFullPath();
+		idLib::fileSystem->CloseFile( fp );
 	}
-	if ( !fp ) {
-		return false;
-	}
-	length = fp->Length();
-	buf = (char *) Mem_Alloc( length + 1 );
-	buf[length] = '\0';
-	fp->Read( buf, length );
-	idLexer::fileTime = fp->Timestamp();
-	idLexer::filename = fp->GetFullPath();
-	idLib::fileSystem->CloseFile( fp );
 
 	idLexer::buffer = buf;
 	idLexer::length = length;

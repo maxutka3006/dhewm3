@@ -50,6 +50,7 @@ If you have questions concerning this license or the applicable additional terms
 #include "framework/Licensee.h" // DG: for ID__DATE__
 
 #include "Game_local.h"
+#include "framework/DebugMenu.h"
 
 const int NUM_RENDER_PORTAL_BITS	= idMath::BitsForInteger( PS_BLOCK_ALL );
 
@@ -5079,3 +5080,8 @@ idGameLocal::GetMapLoadingGUI
 ===============
 */
 void idGameLocal::GetMapLoadingGUI( char gui[ MAX_STRING_CHARS ] ) { }
+
+idAdvDebugProvider *idGameLocal::GetAdvDebugProvider( void ) {
+	extern idAdvDebugProvider *GetAdvDebugProviderInstance( void );
+	return GetAdvDebugProviderInstance();
+}

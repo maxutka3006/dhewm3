@@ -24,6 +24,8 @@
 #include "framework/KeyInput.h"
 #include "framework/Session.h"
 #include "renderer/RenderSystem.h"
+#include "framework/Game.h"
+#include "framework/EngineAdvDebugProvider.h"
 
 /*
 ===============================================================================
@@ -548,10 +550,11 @@ typedef enum {
 	DM_LIST_COMMANDS,
 	DM_LIST_ACTIONS,
 	DM_LIST_CUSTOM,			// filled from dmCustomActions.cfg, hidden while there is none
+	DM_LIST_ADV,			// ADVMENU: live entities, subsystems and field inspector
 	DM_LIST_NUM
 } dmList_t;
 
-static const char *dmListNames[DM_LIST_NUM] = { "CVARS", "COMMANDS", "ACTIONS", "CUSTOM ACTIONS" };
+static const char *dmListNames[DM_LIST_NUM] = { "CVARS", "COMMANDS", "ACTIONS", "CUSTOM ACTIONS", "ADVMENU" };
 
 typedef enum {
 	DM_ACTION_COMMAND = 0,		// target is a console command line
@@ -708,6 +711,17 @@ private:
 	void					DrawCommandInfo( const char *name );
 	void					DrawActionInfo( int actionIndex );
 	void					DrawCustomActionInfo( int actionIndex );
+	void					DrawAdvTableInfo( const char *name );
+
+	// ADVMENU
+	void					AdvOpen( bool subsystems );
+	void					AdvRefreshList( void );
+	void					AdvKeyDown( int key );
+	void					AdvDraw( void );
+	void					AdvBeginEdit( void );
+	void					AdvApplyEdit( int delta );
+	bool					AdvReadField( int index, float value[3], char *text, int textSize ) const;
+	idAdvDebugProvider *	AdvProviderFor( const idAdvDebugProvider::advTarget_t &target ) const;
 	void					DrawActionInfoBody( const char *label, int kind, const char *target, const char *note );
 
 	int						StepList( int delta ) const;
@@ -715,6 +729,23 @@ private:
 
 	idStrList				listNames;			// everything in the current list, sorted
 	idList<int>				filtered;			// indices into listNames matching the filter
+
+	// ADVMENU state (live entities / subsystems / field inspector)
+	bool					advMode;
+	int						advScreen;			// 0 entities, 1 subsystems, 2 inspector
+	int						advFilter;			// 0 all, 1 player, 2 AI, 3 light, 4 mover
+	int						advSel;
+	int						advScroll;
+	int						advTargetMode;		// 0 entity, 1 subsystem
+	idAdvDebugProvider::advTarget_t advTarget;
+	int						advFieldSel;
+	int						advFieldScroll;
+	bool						advEditing;
+	float						advEditVal;
+	float						advEditOrig[3];
+	int						advEditAxis;
+	idStr						advStatus;
+	idList<idAdvDebugProvider::advTarget_t> advList;
 	idStr					filterText;
 	idStr					filterLower;
 	idEditField				editField;			// used for the filter line and for value/argument editing
@@ -832,6 +863,11 @@ idDebugMenuLocal::Init
 ================
 */
 void idDebugMenuLocal::Init( void ) {
+	advMode = false;
+	advScreen = 0;
+	advEditing = false;
+	advFilter = 0;
+	advSel = advScroll = advFieldSel = advFieldScroll = 0;
 	ClearMatches();
 	active = false;
 	editing = false;
@@ -973,6 +1009,8 @@ idDebugMenuLocal::Close
 void idDebugMenuLocal::Close( void ) {
 	ClearMatches();
 	active = false;
+	advMode = false;
+	advEditing = false;
 	editing = false;
 
 	oskActive = false;
@@ -1411,6 +1449,13 @@ void idDebugMenuLocal::RefreshLists( void ) {
 	int		i, num;
 
 	listNames.Clear();
+
+	if ( list == DM_LIST_ADV ) {
+		listNames.Append( "Live Entities" );
+		listNames.Append( "Subsystems" );
+		filterDirty = true;
+		return;
+	}
 
 	switch ( list ) {
 		case DM_LIST_CVARS: {
@@ -2469,6 +2514,11 @@ idDebugMenuLocal::KeyDownEvent
 */
 void idDebugMenuLocal::KeyDownEvent( int key ) {
 
+	if ( advMode ) {
+		AdvKeyDown( key );
+		return;
+	}
+
 	if ( oskActive ) {
 		// the keyboard is in front of the line, so ESC puts it away first and
 		// the edit or the menu only goes on the next one; the typing keys and
@@ -2611,6 +2661,15 @@ idDebugMenuLocal::ExecuteSelected
 */
 void idDebugMenuLocal::ExecuteSelected( void ) {
 	const char *name = SelectedName();
+	if ( list == DM_LIST_ADV && name ) {
+		if ( game && game->GetAdvDebugProvider() ) {
+			if ( !idStr::Icmp( name, "Subsystems" ) ) AdvOpen( true );
+			else AdvOpen( false );
+		} else {
+			SetStatus( "ADVMENU: no provider (not in game)" );
+		}
+		return;
+	}
 	if ( !name ) {
 		SetStatus( "nothing selected" );
 		return;
@@ -3092,6 +3151,11 @@ void idDebugMenuLocal::Draw( void ) {
 		return;
 	}
 
+	if ( advMode ) {
+		AdvDraw();
+		return;
+	}
+
 	// a button of the opening combination that was held down with no chord
 	// coming turns into a plain held button here, which is what lets LB and RB
 	// scroll pages the way a held PGUP and PGDN do
@@ -3184,6 +3248,8 @@ void idDebugMenuLocal::Draw( void ) {
 				DrawCommandInfo( name );
 			} else if ( list == DM_LIST_CUSTOM ) {
 				DrawCustomActionInfo( SelectedListIndex() );
+			} else if ( list == DM_LIST_ADV ) {
+				DrawAdvTableInfo( name );
 			} else {
 				DrawActionInfo( SelectedListIndex() );
 			}
@@ -3519,4 +3585,402 @@ void idDebugMenuLocal::DrawCustomActionInfo( int actionIndex ) {
 	}
 	DrawActionInfoBody( customActions[actionIndex].label.c_str(), customActions[actionIndex].kind,
 						customActions[actionIndex].target.c_str(), "From dmCustomActions.cfg." );
+}
+
+/*
+================
+idDebugMenuLocal::DrawAdvTableInfo
+
+Details of the entries the ADVMENU tab offers. These are the menu's own items,
+not actions from dmActions[], so they get their own text.
+================
+*/
+void idDebugMenuLocal::DrawAdvTableInfo( const char *name ) {
+	char		buffer[512];
+	const char *desc;
+	idAdvDebugProvider *p = ( game && game->GetAdvDebugProvider() ) ? game->GetAdvDebugProvider() : NULL;
+	int			row;
+
+	DrawTextClipped( 1, DM_ROW_INFO, name ? name : "", DM_COLOR_TITLE, DM_COLS - 2 );
+
+	if ( !p ) {
+		DrawTextClipped( 1, DM_ROW_VALUE, "game provider is not available", DM_COLOR_DIM, DM_COLS - 2 );
+		desc = "ADVMENU works only while a game module is loaded.";
+	} else if ( idStr::Icmp( name, "Subsystems" ) == 0 ) {
+		int sc = p->GetSubsystemCount();
+		if ( GetEngineAdvDebugProviderInstance()->GetSubsystemCount() > sc ) sc = GetEngineAdvDebugProviderInstance()->GetSubsystemCount();
+		sprintf( buffer, "subsystems: %d", sc );
+		DrawTextClipped( 1, DM_ROW_VALUE, buffer, DM_COLOR_TEXT, DM_COLS - 2 );
+		desc = "Engine and game subsystems; ENTER opens the list, ENTER on a target inspects its fields.";
+	} else {
+		sprintf( buffer, "entities: %d", p->GetEntityCount() );
+		DrawTextClipped( 1, DM_ROW_VALUE, buffer, DM_COLOR_TEXT, DM_COLS - 2 );
+		desc = "Live entities; ENTER opens the list, where L picks the entity under the crosshair.";
+	}
+
+	for ( row = DM_ROW_DESC1; row <= DM_ROW_DESC3 && desc != NULL && desc[0] != '\0'; row++ ) {
+		desc = DM_WrapText( desc, DM_COLS - 2, buffer, sizeof( buffer ) );
+		DrawTextClipped( 1, row, buffer, DM_COLOR_DIM, DM_COLS - 2 );
+	}
+	if ( row <= DM_ROW_DESC3 ) {
+		DrawText( 1, row, "ENTER opens", DM_COLOR_TEXT );
+	}
+}
+
+// ---------------------------------------------------------------------------
+// ADVMENU: live entity / subsystem browser and struct field inspector.
+// All access to game data goes through idAdvDebugProvider (see DebugMenu.h).
+// ---------------------------------------------------------------------------
+
+static idAdvDebugProvider *AdvGameProvider( void ) {
+	if ( game && game->GetAdvDebugProvider() ) return game->GetAdvDebugProvider();
+	return NULL;
+}
+
+static idAdvDebugProvider *AdvEngineProvider( void ) {
+	return GetEngineAdvDebugProviderInstance();
+}
+
+// Picks the provider that owns a target: entities always belong to the game,
+// subsystems and nested fields go to whichever provider resolves the target's
+// class.
+idAdvDebugProvider *idDebugMenuLocal::AdvProviderFor( const idAdvDebugProvider::advTarget_t &target ) const {
+	idAdvDebugProvider *gp = AdvGameProvider();
+	idAdvDebugProvider *ep = AdvEngineProvider();
+	if ( target.entityNumber >= 0 ) return gp ? gp : ep;
+	if ( gp && gp->GetTargetFieldCount( target ) > 0 ) return gp;
+	if ( ep && ep->GetTargetFieldCount( target ) > 0 ) return ep;
+	return gp ? gp : ep;
+}
+
+void idDebugMenuLocal::AdvOpen( bool subsystems ) {
+	advMode = true;
+	advScreen = subsystems ? 1 : 0;
+	advFilter = idAdvDebugProvider::ADV_FILTER_ALL;
+	advSel = 0;
+	advScroll = 0;
+	advFieldSel = 0;
+	advFieldScroll = 0;
+	advTarget.fieldPathLen = 0;
+	advEditing = false;
+	advStatus = subsystems ? "subsystems: UP/DOWN, ENTER inspect, ESC back" : "filter: LEFT/RIGHT, ESC back";
+	AdvRefreshList();
+}
+
+void idDebugMenuLocal::AdvRefreshList( void ) {
+	advList.Clear();
+	idAdvDebugProvider *p = AdvGameProvider();
+	idAdvDebugProvider *ep = AdvEngineProvider();
+	if ( !p && !ep ) return;
+	if ( advScreen == 0 ) {
+		if ( !p ) return;
+		int count = p->GetEntityCount();
+		for ( int i = 0; i < count; i++ ) {
+			idAdvDebugProvider::advTarget_t t;
+			if ( !p->GetEntity( i, t ) ) continue;
+			if ( advFilter == idAdvDebugProvider::ADV_FILTER_PLAYER && !( t.flags & idAdvDebugProvider::ADV_ENT_PLAYER ) ) continue;
+			if ( advFilter == idAdvDebugProvider::ADV_FILTER_AI && !( t.flags & idAdvDebugProvider::ADV_ENT_AI ) ) continue;
+			if ( advFilter == idAdvDebugProvider::ADV_FILTER_LIGHT && !( t.flags & idAdvDebugProvider::ADV_ENT_LIGHT ) ) continue;
+			if ( advFilter == idAdvDebugProvider::ADV_FILTER_MOVER && !( t.flags & idAdvDebugProvider::ADV_ENT_MOVER ) ) continue;
+			advList.Append( t );
+		}
+	} else if ( advScreen == 1 ) {
+		// merge the game and engine subsystem lists by index; an entry from the
+		// engine wins when the game has no introspection data for that index
+		int gcount = p ? p->GetSubsystemCount() : 0;
+		int ecount = ep ? ep->GetSubsystemCount() : 0;
+		int total = gcount > ecount ? gcount : ecount;
+		for ( int i = 0; i < total; i++ ) {
+			idAdvDebugProvider::advTarget_t gt, et;
+			bool haveG = p && i < gcount && p->GetSubsystemTarget( i, gt ) && gt.cxxClass[0] != '\0';
+			bool haveE = ep && i < ecount && ep->GetSubsystemTarget( i, et );
+			if ( haveE && ep->GetTargetFieldCount( et ) > 0 && ( !haveG || p->GetTargetFieldCount( gt ) == 0 ) ) {
+				advList.Append( et );
+			} else if ( haveG ) {
+				advList.Append( gt );
+			} else if ( haveE ) {
+				advList.Append( et );
+			}
+		}
+	}
+	if ( advSel >= advList.Num() ) advSel = advList.Num() > 0 ? advList.Num() - 1 : 0;
+	if ( advSel < 0 ) advSel = 0;
+}
+
+bool idDebugMenuLocal::AdvReadField( int index, float value[3], char *text, int textSize ) const {
+	idAdvDebugProvider *p = AdvProviderFor( advTarget );
+	value[0] = value[1] = value[2] = 0.0f;
+	if ( !p ) return false;
+	return p->ReadTargetField( advTarget, index, value, text, textSize );
+}
+
+void idDebugMenuLocal::AdvBeginEdit( void ) {
+	idAdvDebugProvider *p = AdvProviderFor( advTarget );
+	if ( !p ) return;
+	advEditing = true;
+	advEditAxis = 0;
+	char text[64];
+	if ( !AdvReadField( advFieldSel, advEditOrig, text, sizeof( text ) ) ) {
+		advEditing = false;
+		advStatus = "field is read-only";
+		return;
+	}
+	advEditVal = advEditOrig[0];
+	advStatus = "editing: UP/DOWN change, LEFT/RIGHT axis, ENTER confirm, ESC cancel";
+}
+
+void idDebugMenuLocal::AdvApplyEdit( int delta ) {
+	idAdvDebugProvider *p = AdvProviderFor( advTarget );
+	if ( !p ) return;
+	advEditVal += (float)delta;
+	if ( !p->WriteTargetField( advTarget, advFieldSel, advEditAxis, advEditVal ) ) {
+		advStatus = "write rejected (invalid target or type)";
+	} else {
+		advStatus = va( "value set to %.3f (axis %d)", advEditVal, advEditAxis );
+	}
+}
+
+void idDebugMenuLocal::AdvKeyDown( int key ) {
+	idAdvDebugProvider *p = AdvGameProvider();
+	if ( !p && !AdvEngineProvider() ) {
+		advMode = false;
+		return;
+	}
+	if ( advScreen == 2 ) {
+		if ( advEditing ) {
+			if ( key == K_UPARROW ) AdvApplyEdit( 1 );
+			else if ( key == K_DOWNARROW ) AdvApplyEdit( -1 );
+			else if ( key == K_LEFTARROW || key == K_RIGHTARROW ) {
+				advEditAxis = ( advEditAxis + 1 ) % 3;
+				advEditVal = advEditOrig[advEditAxis];
+				advStatus = va( "axis %d", advEditAxis );
+			} else if ( key == K_ENTER ) {
+				advEditing = false;
+				advStatus = "confirmed";
+			} else if ( key == K_ESCAPE ) {
+				idAdvDebugProvider *tp = AdvProviderFor( advTarget );
+				if ( tp ) {
+					tp->WriteTargetField( advTarget, advFieldSel, 0, advEditOrig[0] );
+					tp->WriteTargetField( advTarget, advFieldSel, 1, advEditOrig[1] );
+					tp->WriteTargetField( advTarget, advFieldSel, 2, advEditOrig[2] );
+				}
+				advEditing = false;
+				advStatus = "edit cancelled";
+			}
+			return;
+		}
+		idAdvDebugProvider *tp = AdvProviderFor( advTarget );
+		int n = tp ? tp->GetTargetFieldCount( advTarget ) : 0;
+		if ( key == K_UPARROW ) advFieldSel -= 1;
+		else if ( key == K_DOWNARROW ) advFieldSel += 1;
+		else if ( key == K_PGUP ) advFieldSel -= 10;
+		else if ( key == K_PGDN ) advFieldSel += 10;
+		else if ( key == K_HOME ) advFieldSel = 0;
+		else if ( key == K_END ) advFieldSel = n - 1;
+		else if ( key == K_ENTER ) {
+			idAdvDebugProvider::advField_t f;
+			if ( tp && tp->GetTargetField( advTarget, advFieldSel, f ) &&
+				( f.kind == idAdvDebugProvider::ADV_FIELD_STRUCT || f.kind == idAdvDebugProvider::ADV_FIELD_ARRAY ) ) {
+				if ( advTarget.fieldPathLen < idAdvDebugProvider::advTarget_t::ADV_MAX_PATH ) {
+					advTarget.fieldPath[advTarget.fieldPathLen++] = advFieldSel;
+					advFieldSel = 0;
+					advFieldScroll = 0;
+					advStatus = va( "opened %s: ENTER open/edit, ESC back", f.kind == idAdvDebugProvider::ADV_FIELD_ARRAY ? "array" : "struct" );
+				} else {
+					advStatus = "nesting too deep";
+				}
+			} else {
+				AdvBeginEdit();
+			}
+		}
+		else if ( key == K_ESCAPE ) {
+			if ( advTarget.fieldPathLen > 0 ) {
+				const int fieldRow = 4;
+				const int fieldRows = DM_ROWS - 7;
+				advFieldSel = advTarget.fieldPath[--advTarget.fieldPathLen];
+				advFieldScroll = advFieldSel >= fieldRows ? advFieldSel - fieldRows + 1 : 0;
+				if ( fieldRow < 0 ) {
+					advFieldScroll = 0;
+				}
+				advStatus = "ESC back";
+				return;
+			}
+			advScreen = advTargetMode == 0 ? 0 : 1;
+			AdvRefreshList();
+			advStatus = "ESC back";
+			return;
+		}
+		if ( advFieldSel >= n ) advFieldSel = n > 0 ? n - 1 : 0;
+		if ( advFieldSel < 0 ) advFieldSel = 0;
+		return;
+	}
+
+	int n = advList.Num();
+	if ( key == K_UPARROW ) advSel -= 1;
+	else if ( key == K_DOWNARROW ) advSel += 1;
+	else if ( key == K_PGUP ) advSel -= 10;
+	else if ( key == K_PGDN ) advSel += 10;
+	else if ( key == K_HOME ) advSel = 0;
+	else if ( key == K_END ) advSel = n - 1;
+	else if ( key == K_LEFTARROW || key == K_RIGHTARROW ) {
+		if ( advScreen == 0 ) {
+			advFilter = ( advFilter + ( key == K_RIGHTARROW ? 1 : 4 ) ) % 5;
+			advSel = 0;
+			AdvRefreshList();
+			advStatus = va( "filter: %s", advFilter == 0 ? "All" : advFilter == 1 ? "Player" : advFilter == 2 ? "AI" : advFilter == 3 ? "Light" : "Mover" );
+		}
+		return;
+	} else if ( ( key == 'l' || key == 'L' ) && advScreen == 0 ) {
+		idAdvDebugProvider::advTarget_t t;
+		if ( p && p->GetLookAtEntity( t ) ) {
+			advTarget = t;
+			advTarget.fieldPathLen = 0;
+			advTargetMode = 0;
+			advScreen = 2;
+			advFieldSel = 0;
+			advFieldScroll = 0;
+			advEditing = false;
+			advStatus = va( "look-at: #%d %s", t.entityNumber, t.label );
+		} else {
+			advStatus = "look-at: nothing under the crosshair";
+		}
+		return;
+	} else if ( key == K_ESCAPE ) {
+		advMode = false;
+		advStatus.Clear();
+		return;
+	} else if ( key == K_ENTER ) {
+		if ( advScreen == 0 && n == 0 ) return;
+		if ( advSel >= 0 && advSel < n ) {
+			advTarget = advList[advSel];
+			advTarget.fieldPathLen = 0;
+			advTargetMode = advScreen;
+			advScreen = 2;
+			advFieldSel = 0;
+			advFieldScroll = 0;
+			advEditing = false;
+			advStatus = "ENTER edit, ESC back, UP/DOWN browse";
+		}
+		return;
+	}
+	if ( advSel >= n ) advSel = n > 0 ? n - 1 : 0;
+	if ( advSel < 0 ) advSel = 0;
+}
+
+void idDebugMenuLocal::AdvDraw( void ) {
+	char buffer[512];
+	idVec4 bgColor;
+	idAdvDebugProvider *p = ( game && game->GetAdvDebugProvider() ) ? game->GetAdvDebugProvider() : NULL;
+
+	// the submenu background follows dbgmenu_bgAlpha the way the main menu does
+	bgColor = DM_COLOR_BG;
+	bgColor[3] = idMath::ClampFloat( 0.0f, 1.0f, dm_bgAlpha.GetFloat() );
+	DrawRectPixels( 0.0f, 0.0f, (float)DM_WIDTH, (float)DM_HEIGHT, bgColor );
+	DrawRectPixels( 0.0f, 0.0f, (float)DM_WIDTH, (float)( DM_CHAR_H * 2 ), DM_COLOR_BAR );
+	DrawText( 1, 0, "ADV MENU", DM_COLOR_TITLE );
+	DrawText( 14, 0, advScreen == 0 ? "LIVE ENTITIES" : advScreen == 1 ? "SUBSYSTEMS" : "INSPECTOR", DM_COLOR_TEXT );
+
+	if ( !p ) {
+		DrawText( 1, 3, "game provider not available (menu only works in game)", DM_COLOR_STATUS );
+		return;
+	}
+
+	if ( advScreen == 0 || advScreen == 1 ) {
+		const char *filterName = advFilter == 0 ? "All" : advFilter == 1 ? "Player" : advFilter == 2 ? "AI" : advFilter == 3 ? "Light" : "Mover";
+		if ( advScreen == 0 ) idStr::snPrintf( buffer, sizeof( buffer ), "filter: %s   entities: %d", filterName, advList.Num() );
+		else idStr::snPrintf( buffer, sizeof( buffer ), "subsystems: %d", advList.Num() );
+		DrawText( 1, 1, buffer, DM_COLOR_DIM );
+
+		const int rows = DM_ROWS - 6;
+		if ( advSel < advScroll ) advScroll = advSel;
+		if ( advSel >= advScroll + rows ) advScroll = advSel - rows + 1;
+		if ( advScroll < 0 ) advScroll = 0;
+
+		if ( advList.Num() == 0 ) {
+			DrawText( 1, 3, advScreen == 0 ? "no entities match the filter" : "no subsystems", DM_COLOR_DIM );
+		}
+		for ( int row = 0; row < rows; row++ ) {
+			int idx = advScroll + row;
+			if ( idx >= advList.Num() ) break;
+			const idAdvDebugProvider::advTarget_t &t = advList[idx];
+			if ( idx == advSel ) {
+				DrawText( 0, 3 + row, ">", DM_COLOR_SEL );
+				DrawRowBar( 3 + row, DM_COLOR_SEL_BG );
+			}
+			if ( advScreen == 0 ) {
+				const char *flag = ( t.flags & idAdvDebugProvider::ADV_ENT_PLAYER ) ? "[P]" : ( t.flags & idAdvDebugProvider::ADV_ENT_AI ) ? "[AI]" :
+					( t.flags & idAdvDebugProvider::ADV_ENT_LIGHT ) ? "[L]" : ( t.flags & idAdvDebugProvider::ADV_ENT_MOVER ) ? "[M]" : "[O]";
+				idStr::snPrintf( buffer, sizeof( buffer ), "#%-5d %s %-24s %s", t.entityNumber, flag, t.label, t.cxxClass );
+			} else {
+				idStr::snPrintf( buffer, sizeof( buffer ), "%2d. %-20s %s", t.subsystemIndex, t.label, t.cxxClass[0] ? t.cxxClass : "(no introspection)" );
+			}
+			DrawTextClipped( 2, 3 + row, buffer, idx == advSel ? DM_COLOR_SEL : DM_COLOR_TEXT, DM_COLS - 3 );
+		}
+		// Look-At entity entry hint handled by pressing L
+		DrawText( 1, DM_ROWS - 2, "UP/DOWN browse  ENTER inspect  LEFT/RIGHT filter  L look-at  ESC back", DM_COLOR_DIM );
+		DrawText( 1, DM_ROWS - 1, "D3/any forks: live entities are re-read on ENTER/tab change", DM_COLOR_DIM );
+		return;
+	}
+
+	// inspector: breadcrumb of the entity/subsystem plus nested struct/array levels
+	{
+		idStr crumb( advTarget.label );
+		for ( int k = 0; k < advTarget.fieldPathLen; k++ ) {
+			idAdvDebugProvider::advTarget_t pt = advTarget;
+			pt.fieldPathLen = k;
+			idAdvDebugProvider *pp = AdvProviderFor( pt );
+			idAdvDebugProvider::advField_t pf;
+			const char *fname = "?";
+			if ( pp && pp->GetTargetField( pt, pt.fieldPath[k], pf ) ) fname = pf.name;
+			crumb += " > ";
+			crumb += fname;
+		}
+		DrawTextClipped( 1, 1, crumb.c_str(), DM_COLOR_TEXT, DM_COLS - 2 );
+	}
+	DrawTextClipped( 2, 2, advTarget.cxxClass, DM_COLOR_DIM, DM_COLS - 44 );
+	idAdvDebugProvider *rp = AdvProviderFor( advTarget );
+	const bool targetValid = rp && rp->IsTargetValid( advTarget );
+	DrawText( DM_COLS - 22, 2, targetValid ? "target: VALID" : "target: GONE", targetValid ? DM_COLOR_TITLE : DM_COLOR_STATUS );
+
+	int n = rp ? rp->GetTargetFieldCount( advTarget ) : 0;
+	const int rows = DM_ROWS - 7;
+	if ( advFieldSel < advFieldScroll ) advFieldScroll = advFieldSel;
+	if ( advFieldSel >= advFieldScroll + rows ) advFieldScroll = advFieldSel - rows + 1;
+	if ( advFieldScroll < 0 ) advFieldScroll = 0;
+	if ( n == 0 ) {
+		DrawText( 1, 4, "no introspection data for this class", DM_COLOR_DIM );
+	}
+	for ( int row = 0; row < rows; row++ ) {
+		int idx = advFieldScroll + row;
+		if ( idx >= n ) break;
+		idAdvDebugProvider::advField_t f;
+		if ( !rp || !rp->GetTargetField( advTarget, idx, f ) ) continue;
+		float value[3];
+		char text[96];
+		bool editable = AdvReadField( idx, value, text, sizeof( text ) );
+		const bool nested = f.kind == idAdvDebugProvider::ADV_FIELD_STRUCT || f.kind == idAdvDebugProvider::ADV_FIELD_ARRAY;
+		if ( idx == advFieldSel ) {
+			DrawText( 0, 4 + row, ">", DM_COLOR_SEL );
+			DrawRowBar( 4 + row, DM_COLOR_SEL_BG );
+		}
+		// fixed columns so name, value and type never overlap:
+		// name 2..21, value 23..41, type 43..59, status 61..80
+		DrawTextClipped( 2, 4 + row, f.name, idx == advFieldSel ? DM_COLOR_SEL : DM_COLOR_TEXT, 20 );
+		DrawTextClipped( 23, 4 + row, text, idx == advFieldSel ? DM_COLOR_SEL : DM_COLOR_TEXT, 19 );
+		if ( idx == advFieldSel ) {
+			DrawTextClipped( 43, 4 + row, f.type, DM_COLOR_DIM, 17 );
+			if ( advEditing ) {
+				const char *axisMark = f.kind == idAdvDebugProvider::ADV_FIELD_VEC3 || f.kind == idAdvDebugProvider::ADV_FIELD_ANGLES ? va( "ax%d ", advEditAxis ) : "";
+				DrawTextClipped( 61, 4 + row, va( "%s%.3f (edit)", axisMark, advEditVal ), DM_COLOR_EDIT, 19 );
+			} else if ( nested ) {
+				DrawText( 61, 4 + row, "ENTER open", DM_COLOR_TEXT );
+			} else if ( editable ) {
+				DrawText( 61, 4 + row, "editable", DM_COLOR_TITLE );
+			} else {
+				DrawText( 61, 4 + row, "read-only", DM_COLOR_DIM );
+			}
+		}
+	}
+	DrawTextClipped( 1, DM_ROWS - 2, advStatus.c_str(), DM_COLOR_STATUS, DM_COLS - 2 );
+	DrawText( 1, DM_ROWS - 1, "UP/DOWN browse  ENTER edit  ESC back  (values change immediately)", DM_COLOR_DIM );
 }

@@ -29,6 +29,12 @@ If you have questions concerning this license or the applicable additional terms
 #ifndef __TYPEINFOGEN_H__
 #define __TYPEINFOGEN_H__
 
+#include "idlib/Str.h"
+#include "idlib/containers/List.h"
+#include "idlib/containers/StrList.h"
+#include "idlib/Parser.h"
+#include "framework/FileSystem.h"
+
 /*
 ===================================================================================
 
@@ -60,6 +66,7 @@ public:
 	idStr						scope;
 	bool						unnamed;
 	bool						isTemplate;
+	bool						defaultPrivate;
 	idList<idEnumValueInfo>		values;
 };
 
@@ -77,6 +84,7 @@ public:
 	idStr						scope;
 	bool						unnamed;
 	bool						isTemplate;
+	bool						defaultPrivate;
 	idList<idClassVariableInfo>	variables;
 };
 
@@ -86,11 +94,14 @@ public:
 								~idTypeInfoGen( void );
 
 	void						AddDefine( const char *define );
+	void							AddIncludePath( const char *path );
 	void						CreateTypeInfo( const char *path );
 	void						WriteTypeInfo( const char *fileName ) const;
 
 private:
 	idStrList					defines;
+	idStrList						includePaths;
+	bool							nextClassDefaultPrivate;
 
 	idList<idConstantInfo *>	constants;
 	idList<idEnumTypeInfo *>	enums;

@@ -149,6 +149,7 @@ public:
 	void			AddBuiltinDefines( void );
 					// set the source include path
 	void			SetIncludePath( const char *path );
+	static void		AddIncludePath( const char *path );
 					// set the punctuation set
 	void			SetPunctuations( const punctuation_t *p );
 					// returns a pointer to the punctuation with the given id

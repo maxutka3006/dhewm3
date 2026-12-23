@@ -49,6 +49,13 @@ void			InitTypeVariables( const void *typePtr, const char *typeName, int value )
 
 void			ListTypeInfo_f( const idCmdArgs &args );
 
+// Runtime class variable lookup used by ADVMENU (flattened along the
+// inheritance chain, base class members first). Both return/fill pointers to
+// string literals stored in the generated GameTypeInfo.h tables.
+int				AdvTypeInfo_CountVars( const char *className );
+bool			AdvTypeInfo_GetVar( const char *className, int index, const char **name, const char **type, int *offset, int *size );
+bool			AdvTypeInfo_HasClass( const char *className );
+
 void			WriteGameState_f( const idCmdArgs &args );
 void			CompareGameState_f( const idCmdArgs &args );
 void			TestSaveGame_f( const idCmdArgs &args );
