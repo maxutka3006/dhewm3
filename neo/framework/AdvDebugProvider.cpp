@@ -40,6 +40,91 @@ static void EngineCopyString( char *dst, int dstSize, const char *src ) {
 	idStr::snPrintf( dst, dstSize, "%s", src );
 }
 
+static const enumTypeInfo_t *EngineFindEnum( const char *typeName ) {
+	if ( !typeName || !typeName[0] ) return NULL;
+	for ( int i = 0; enumTypeInfo[i].typeName != NULL; i++ ) {
+		if ( idStr::Cmp( enumTypeInfo[i].typeName, typeName ) == 0 ) return &enumTypeInfo[i];
+	}
+	return NULL;
+}
+
+static const char *EngineEnumName( const char *typeName, int value ) {
+	const enumTypeInfo_t *e = EngineFindEnum( typeName );
+	if ( !e || !e->values ) return NULL;
+	for ( int i = 0; e->values[i].name != NULL; i++ ) {
+		if ( e->values[i].value == value ) return e->values[i].name;
+	}
+	return NULL;
+}
+
+// idEntityPtr<T> is a value type holding a single int (the spawn id)
+static bool EngineIsEntityPtrType( const char *norm ) {
+	return norm && idStr::Cmpn( norm, "idEntityPtr<", 12 ) == 0;
+}
+
+// "idLinkList<T>" (canonical) -> "T*"
+static bool EngineParseLinkListType( const char *norm, char *elemOut, int elemOutSize ) {
+	if ( !norm || idStr::Cmpn( norm, "idLinkList<", 11 ) != 0 ) return false;
+	const int len = (int)strlen( norm );
+	if ( len < 13 || norm[len - 1] != '>' ) return false;
+	const int n = len - 12;
+	char inner[80];
+	if ( n <= 0 || n >= (int)sizeof( inner ) ) return false;
+	memcpy( inner, norm + 11, n );
+	inner[n] = '\0';
+	// one template argument only: nested templates like idEntityPtr<idEntity> are fine
+	int depth = 0;
+	for ( int i = 0; i < n; i++ ) {
+		if ( inner[i] == '<' ) depth++;
+		else if ( inner[i] == '>' ) { if ( --depth < 0 ) return false; }
+		else if ( inner[i] == '[' || inner[i] == ',' ) return false;
+	}
+	if ( depth != 0 ) return false;
+	idStr::snPrintf( elemOut, elemOutSize, "%s*", inner );
+	return true;
+}
+
+// Runtime layout of idLinkList<T> (same for every owner type):
+// idLinkList *head; idLinkList *next; idLinkList *prev; T *owner;
+struct EngineLinkListHeader_t {
+	void	*head;
+	void	*next;
+	void	*prev;
+	void	*owner;
+};
+
+// Address of the owner slot of the index-th node; the list object itself is
+// the head sentinel (head == this).
+static const void *EngineLinkListElem( const void *listAddr, int index, int *countOut ) {
+	if ( countOut ) *countOut = 0;
+	const unsigned char *node = (const unsigned char *)listAddr;
+	void *head = NULL;
+	memcpy( &head, node + offsetof( EngineLinkListHeader_t, head ), sizeof( head ) );
+	if ( !head ) return NULL;
+	const unsigned char *cur = (const unsigned char *)head;
+	int count = 0;
+	for ( int steps = 0; steps < 65536; steps++ ) {
+		void *next = NULL;
+		memcpy( &next, cur + offsetof( EngineLinkListHeader_t, next ), sizeof( next ) );
+		if ( !next || next == head ) break;
+		cur = (const unsigned char *)next;
+		if ( cur == node ) break;
+		if ( count == index ) {
+			if ( countOut ) *countOut = count + 1;
+			return cur + offsetof( EngineLinkListHeader_t, owner );
+		}
+		count++;
+	}
+	if ( countOut ) *countOut = count;
+	return NULL;
+}
+
+static int EngineLinkListCount( const void *listAddr ) {
+	int count = 0;
+	EngineLinkListElem( listAddr, -1, &count );
+	return count;
+}
+
 /*
 ===============================================================================
 	Generated table lookups
@@ -69,6 +154,14 @@ static int EngineCountVars( const char *className ) {
 }
 
 static bool EngineGetVar( const char *className, int index, const char **name, const char **type, int *offset, int *size ) {
+	if ( EngineIsEntityPtrType( className ) ) {
+		if ( index != 0 ) return false;
+		if ( name ) *name = "spawnId";
+		if ( type ) *type = "int";
+		if ( offset ) *offset = 0;
+		if ( size ) *size = (int)sizeof( int );
+		return true;
+	}
 	const classTypeInfo_t *info = EngineFindClass( className );
 	if ( !info || index < 0 ) return false;
 	int parentCount = 0;
@@ -84,6 +177,19 @@ static bool EngineGetVar( const char *className, int index, const char **name, c
 	return true;
 }
 
+// class table lookups used by the type classifiers
+static bool EngineHasClass( const char *className ) {
+	// idStr has no generated class table (it has no TypeInfo member list), but
+	// lists and fields of it are common: treat it as an empty string class
+	if ( !strcmp( className, "idStr" ) ) return true;
+	return EngineFindClass( className ) != NULL;
+}
+static int EngineClassSize( const char *className ) {
+	if ( !strcmp( className, "idStr" ) ) return (int)sizeof( idStr );
+	const classTypeInfo_t *info = EngineFindClass( className );
+	return info ? (int)info->size : 0;
+}
+
 /*
 ===============================================================================
 	Field classification (shared semantics with the game providers)
@@ -91,70 +197,291 @@ static bool EngineGetVar( const char *className, int index, const char **name, c
 */
 static int EngineFieldKindForType( const char *type ) {
 	if ( !type ) return idAdvDebugProvider::ADV_FIELD_OTHER;
-	if ( !strcmp( type, "int" ) || !strcmp( type, "unsigned int" ) || !strcmp( type, "dword" ) || !strcmp( type, "short" ) || !strcmp( type, "unsigned short" ) || !strcmp( type, "long" ) || !strcmp( type, "int64_t" ) ) {
+	if ( !strcmp( type, "int" ) || !strcmp( type, "unsigned int" ) || !strcmp( type, "dword" ) || !strcmp( type, "short" ) || !strcmp( type, "unsigned short" ) || !strcmp( type, "long" ) || !strcmp( type, "int64_t" )
+		|| !strcmp( type, "byte" ) || !strcmp( type, "signed char" ) || !strcmp( type, "word" ) || !strcmp( type, "time_t" )
+		|| !strcmp( type, "ALuint" ) || !strcmp( type, "intptr_t" ) || !strcmp( type, "uintptr_t" ) || !strcmp( type, "qhandle_t" )
+		|| !strcmp( type, "glIndex_t" ) || !strcmp( type, "unsigned long" ) || !strcmp( type, "long long" ) || !strcmp( type, "unsigned long long" ) ) {
 		return idAdvDebugProvider::ADV_FIELD_INT;
 	}
 	if ( !strcmp( type, "float" ) || !strcmp( type, "double" ) ) return idAdvDebugProvider::ADV_FIELD_FLOAT;
 	if ( !strcmp( type, "bool" ) ) return idAdvDebugProvider::ADV_FIELD_BOOL;
 	if ( !strcmp( type, "idVec3" ) ) return idAdvDebugProvider::ADV_FIELD_VEC3;
 	if ( !strcmp( type, "idAngles" ) ) return idAdvDebugProvider::ADV_FIELD_ANGLES;
+	if ( !strcmp( type, "idStr" ) || !strcmp( type, "char*" ) || !strcmp( type, "const char*" ) ) return idAdvDebugProvider::ADV_FIELD_STRING;
 	return idAdvDebugProvider::ADV_FIELD_OTHER;
 }
 
-static bool EngineParseArrayType( const char *type, char *baseOut, int baseOutSize, int *countOut ) {
-	if ( !type ) return false;
-	const char *lb = strchr( type, '[' );
+// ---------------------------------------------------------------------------
+// type name helpers (kept in sync with the engine provider)
+// ---------------------------------------------------------------------------
+
+// Removes insignificant whitespace: "idList < idDeclType * >" -> "idList<idDeclType*>",
+// "const idMaterial *" -> "const idMaterial*".
+static void EngineCanonType( const char *in, char *out, int outSize ) {
+	if ( !in ) in = "";
+	int n = 0;
+	for ( const char *p = in; *p && n < outSize - 1; p++ ) {
+		char c = *p;
+		if ( c == ' ' || c == '\t' ) {
+			const char *q = p;
+			while ( q[1] == ' ' || q[1] == '\t' ) q++;
+			const char prev = n > 0 ? out[n - 1] : '\0';
+			const char next = q[1];
+			const bool prevWord = ( prev && prev != '<' && prev != '>' && prev != '*' && prev != '[' && prev != ']' && prev != ',' );
+			const bool nextWord = ( next && next != '<' && next != '>' && next != '*' && next != '[' && next != ']' && next != ',' );
+			if ( prevWord && nextWord ) out[n++] = ' ';
+			p = q;
+			continue;
+		}
+		out[n++] = c;
+	}
+	out[n] = '\0';
+}
+
+// "T*" (canonical, may carry "const ") -> "T"; true for a single pointer level
+static bool EnginePointerBase( const char *norm, char *baseOut, int baseOutSize ) {
+	if ( !norm || !norm[0] ) return false;
+	const int len = (int)strlen( norm );
+	if ( len < 2 || norm[len - 1] != '*' ) return false;
+	char buf[96];
+	if ( len - 1 >= (int)sizeof( buf ) ) return false;
+	memcpy( buf, norm, len - 1 );
+	buf[len - 1] = '\0';
+	if ( strchr( buf, '*' ) || strchr( buf, '<' ) || strchr( buf, '[' ) ) return false;
+	const char *t = buf;
+	if ( idStr::Cmpn( t, "const ", 6 ) == 0 ) t += 6;
+	if ( idStr::Cmpn( t, "struct ", 7 ) == 0 ) t += 7;
+	else if ( idStr::Cmpn( t, "class ", 6 ) == 0 ) t += 6;
+	int tl = (int)strlen( t );
+	if ( tl <= 0 || tl >= baseOutSize ) return false;
+	memcpy( baseOut, t, tl );
+	baseOut[tl] = '\0';
+	return true;
+}
+
+// "idList<T>" (canonical) -> "T"
+static bool EngineParseListType( const char *norm, char *elemOut, int elemOutSize ) {
+	if ( !norm || idStr::Cmpn( norm, "idList<", 7 ) != 0 ) return false;
+	const int len = (int)strlen( norm );
+	if ( len < 9 || norm[len - 1] != '>' ) return false;
+	const int n = len - 8;
+	char inner[96];
+	if ( n <= 0 || n >= (int)sizeof( inner ) ) return false;
+	memcpy( inner, norm + 7, n );
+	inner[n] = '\0';
+	if ( strchr( inner, '<' ) || strchr( inner, '[' ) || strchr( inner, ',' ) ) return false;	// one template argument only
+	if ( n >= elemOutSize ) return false;
+	strcpy( elemOut, inner );
+	return true;
+}
+
+// plain class/primitive name from a canonical type ("const X" -> "X", "struct X" -> "X")
+static bool EnginePlainName( const char *norm, char *out, int outSize ) {
+	if ( !norm || !norm[0] ) return false;
+	if ( strchr( norm, '*' ) || strchr( norm, '<' ) || strchr( norm, '[' ) || strchr( norm, ']' ) ) return false;
+	const char *t = norm;
+	if ( idStr::Cmpn( t, "const ", 6 ) == 0 ) t += 6;
+	if ( idStr::Cmpn( t, "struct ", 7 ) == 0 ) t += 7;
+	else if ( idStr::Cmpn( t, "class ", 6 ) == 0 ) t += 6;
+	int tl = (int)strlen( t );
+	if ( tl <= 0 || tl >= outSize ) return false;
+	memcpy( out, t, tl );
+	out[tl] = '\0';
+	return true;
+}
+
+// fixed-size array "T[n]" (canonical) -> element type in baseOut
+static bool EngineParseArrayType( const char *norm, char *baseOut, int baseOutSize, int *countOut ) {
+	if ( !norm ) return false;
+	const char *lb = strchr( norm, '[' );
 	if ( !lb ) return false;
 	const char *rb = strchr( lb + 1, ']' );
 	if ( !rb || rb[1] != '\0' ) return false;		// only single-dimensional arrays
-	int len = (int)( lb - type );
-	if ( len <= 0 || len >= 64 ) return false;
-	char base[64];
-	memcpy( base, type, len );
+	const int len = (int)( lb - norm );
+	if ( len <= 0 || len >= baseOutSize ) return false;
+	char base[96];
+	memcpy( base, norm, len );
 	base[len] = '\0';
-	char *b = base;
-	while ( *b == ' ' ) b++;
-	if ( idStr::Cmpn( b, "const ", 6 ) == 0 ) b += 6;
 	int count = 0;
 	for ( const char *p = lb + 1; p < rb; p++ ) {
 		if ( *p >= '0' && *p <= '9' ) count = count * 10 + ( *p - '0' );
 		else return false;
 	}
 	if ( count <= 0 ) return false;
-	EngineCopyString( baseOut, baseOutSize, b );
+	strcpy( baseOut, base );
 	*countOut = count;
 	return true;
 }
 
-// Classifies a generated field type: primitive kind, STRUCT (has a class
-// table) or ARRAY (fixed-size array of primitives), else OTHER.
-static int EngineClassifyField( const char *type, int size, char *baseOut, int baseOutSize, int *countOut ) {
+static int EnginePrimitiveSize( const char *norm ) {
+	if ( !strcmp( norm, "float" ) || !strcmp( norm, "int" ) || !strcmp( norm, "unsigned int" ) || !strcmp( norm, "dword" ) ) return 4;
+	if ( !strcmp( norm, "short" ) || !strcmp( norm, "unsigned short" ) || !strcmp( norm, "word" ) ) return 2;
+	if ( !strcmp( norm, "long" ) ) return (int)sizeof( long );
+	if ( !strcmp( norm, "int64_t" ) || !strcmp( norm, "double" ) ) return 8;
+	if ( !strcmp( norm, "bool" ) ) return (int)sizeof( bool );
+	if ( !strcmp( norm, "idVec3" ) || !strcmp( norm, "idAngles" ) ) return 12;
+	if ( !strcmp( norm, "byte" ) || !strcmp( norm, "char" ) || !strcmp( norm, "signed char" ) ) return 1;
+	if ( !strcmp( norm, "time_t" ) || !strcmp( norm, "intptr_t" ) || !strcmp( norm, "uintptr_t" ) || !strcmp( norm, "unsigned long" ) ) return (int)sizeof( long );
+	if ( !strcmp( norm, "long long" ) || !strcmp( norm, "unsigned long long" ) ) return 8;
+	if ( !strcmp( norm, "ALuint" ) || !strcmp( norm, "qhandle_t" ) ) return 4;
+	return 0;
+}
+
+// byte size of an element type, 0 when unknown
+static int EngineTypeSize( const char *type ) {
+	char norm[128];
+	EngineCanonType( type, norm, sizeof( norm ) );
+	char name[64];
+	if ( EnginePointerBase( norm, name, sizeof( name ) ) ) return (int)sizeof( void * );
+	if ( EngineIsEntityPtrType( norm ) ) return (int)sizeof( int );
+	{
+		char llbase[96];
+		if ( EngineParseLinkListType( norm, llbase, sizeof( llbase ) ) ) return (int)( sizeof( void * ) * 4 );
+	}
+	const int psize = EnginePrimitiveSize( norm );
+	if ( psize > 0 ) return psize;
+	if ( EnginePlainName( norm, name, sizeof( name ) ) ) return EngineClassSize( name );
+	return 0;
+}
+
+static int EngineFieldKindForType( const char *type );
+
+// kind of an array/list element type: primitives keep their kind, "T*" is
+// POINTER when T has a class table, a plain class name is STRUCT (idStr prints
+// its text), anything else is not addressable
+static int EngineClassifyElem( const char *elemType ) {
+	char norm[128];
+	EngineCanonType( elemType, norm, sizeof( norm ) );
+	const int kind = EngineFieldKindForType( norm );
+	if ( kind != idAdvDebugProvider::ADV_FIELD_OTHER ) return kind;
+	if ( EngineFindEnum( norm ) ) return idAdvDebugProvider::ADV_FIELD_ENUM;
+	if ( EngineIsEntityPtrType( norm ) ) return idAdvDebugProvider::ADV_FIELD_STRUCT;
+	if ( idStr::Cmpn( norm, "idLinkList<", 11 ) == 0 ) return idAdvDebugProvider::ADV_FIELD_LINKLIST;
+	char base[64];
+	if ( EnginePointerBase( norm, base, sizeof( base ) ) ) {
+		return EngineHasClass( base ) ? idAdvDebugProvider::ADV_FIELD_POINTER : idAdvDebugProvider::ADV_FIELD_OTHER;
+	}
+	if ( EnginePlainName( norm, base, sizeof( base ) ) && EngineHasClass( base ) ) return idAdvDebugProvider::ADV_FIELD_STRUCT;
+	return idAdvDebugProvider::ADV_FIELD_OTHER;
+}
+
+// Classifies a generated field type:
+//   primitive kinds are returned as they are,
+//   STRUCT  - class/struct with a table, baseOut = class name
+//   ARRAY   - fixed-size array "T[n]" of addressable elements,
+//             baseOut = element type, countOut = n
+//   POINTER - pointer to a class with a table, baseOut = class name
+//   LIST    - idList<T> (and the idStrList/idStrPtrList typedefs),
+//             baseOut = element type, count comes from the runtime object
+//   OTHER   - everything else
+static int EngineClassifyField( const char *type, int size, char *baseOut, int baseOutSize, int *countOut, int *elemKindOut ) {
 	if ( baseOut && baseOutSize > 0 ) baseOut[0] = '\0';
 	if ( countOut ) *countOut = 0;
-	int kind = EngineFieldKindForType( type );
+	if ( elemKindOut ) *elemKindOut = idAdvDebugProvider::ADV_FIELD_OTHER;
+	if ( !type || !type[0] ) return idAdvDebugProvider::ADV_FIELD_OTHER;
+	char norm[128];
+	EngineCanonType( type, norm, sizeof( norm ) );
+
+	const int kind = EngineFieldKindForType( norm );
 	if ( kind != idAdvDebugProvider::ADV_FIELD_OTHER ) return kind;
-	if ( !type ) return idAdvDebugProvider::ADV_FIELD_OTHER;
-	char base[64];
+
+	// char buffers are shown and edited as one string
+	if ( idStr::Cmpn( norm, "char[", 5 ) == 0 ) {
+		if ( baseOut ) EngineCopyString( baseOut, baseOutSize, "char[]" );
+		return idAdvDebugProvider::ADV_FIELD_STRING;
+	}
+
+	// enums have a generated name table
+	if ( EngineFindEnum( norm ) ) {
+		if ( baseOut ) EngineCopyString( baseOut, baseOutSize, norm );
+		return idAdvDebugProvider::ADV_FIELD_ENUM;
+	}
+
+	// idEntityPtr<T>: value struct holding a single int (spawnId)
+	if ( EngineIsEntityPtrType( norm ) ) {
+		if ( baseOut ) EngineCopyString( baseOut, baseOutSize, norm );
+		return idAdvDebugProvider::ADV_FIELD_STRUCT;
+	}
+
+	// idLinkList<T>: intrusive list, opened as the owners it links
+	char llbase[96];
+	if ( EngineParseLinkListType( norm, llbase, sizeof( llbase ) ) ) {
+		if ( baseOut ) EngineCopyString( baseOut, baseOutSize, llbase );
+		if ( elemKindOut ) *elemKindOut = EngineClassifyElem( llbase );
+		return idAdvDebugProvider::ADV_FIELD_LINKLIST;
+	}
+
+	// typedefs of idList
+	const char *aliasElem = NULL;
+	if ( !strcmp( norm, "idStrList" ) ) aliasElem = "idStr";
+	else if ( !strcmp( norm, "idStrPtrList" ) ) aliasElem = "idStr*";
+	if ( aliasElem ) {
+		const int ekind = EngineClassifyElem( aliasElem );
+		if ( ekind == idAdvDebugProvider::ADV_FIELD_OTHER ) return idAdvDebugProvider::ADV_FIELD_OTHER;
+		if ( baseOut ) EngineCopyString( baseOut, baseOutSize, aliasElem );
+		if ( elemKindOut ) *elemKindOut = ekind;
+		return idAdvDebugProvider::ADV_FIELD_LIST;
+	}
+
+	char base[96];
 	int count = 0;
-	if ( EngineParseArrayType( type, base, sizeof( base ), &count ) ) {
-		if ( EngineFieldKindForType( base ) != idAdvDebugProvider::ADV_FIELD_OTHER && size > 0 && ( size % count ) == 0 ) {
+	if ( EngineParseArrayType( norm, base, sizeof( base ), &count ) ) {
+		const int ekind = EngineClassifyElem( base );
+		if ( ekind != idAdvDebugProvider::ADV_FIELD_OTHER && size > 0 && ( size % count ) == 0 ) {
 			if ( baseOut ) EngineCopyString( baseOut, baseOutSize, base );
 			if ( countOut ) *countOut = count;
+			if ( elemKindOut ) *elemKindOut = ekind;
 			return idAdvDebugProvider::ADV_FIELD_ARRAY;
 		}
 		return idAdvDebugProvider::ADV_FIELD_OTHER;
 	}
-	const char *t = type;
-	if ( idStr::Cmpn( t, "const ", 6 ) == 0 ) t += 6;
-	if ( idStr::Cmpn( t, "struct ", 7 ) == 0 ) t += 7;
-	else if ( idStr::Cmpn( t, "class ", 6 ) == 0 ) t += 6;
-	if ( strchr( t, '*' ) || strchr( t, '<' ) || strchr( t, '[' ) ) return idAdvDebugProvider::ADV_FIELD_OTHER;
-	if ( EngineFindClass( t ) ) {
-		if ( baseOut ) EngineCopyString( baseOut, baseOutSize, t );
+
+	char elem[64];
+	if ( EngineParseListType( norm, elem, sizeof( elem ) ) ) {
+		const int ekind = EngineClassifyElem( elem );
+		if ( ekind == idAdvDebugProvider::ADV_FIELD_OTHER ) return idAdvDebugProvider::ADV_FIELD_OTHER;
+		if ( EngineTypeSize( elem ) <= 0 ) return idAdvDebugProvider::ADV_FIELD_OTHER;
+		if ( baseOut ) EngineCopyString( baseOut, baseOutSize, elem );
+		if ( elemKindOut ) *elemKindOut = ekind;
+		return idAdvDebugProvider::ADV_FIELD_LIST;
+	}
+
+	if ( EnginePointerBase( norm, base, sizeof( base ) ) ) {
+		if ( EngineHasClass( base ) ) {
+			if ( baseOut ) EngineCopyString( baseOut, baseOutSize, base );
+			return idAdvDebugProvider::ADV_FIELD_POINTER;
+		}
+		return idAdvDebugProvider::ADV_FIELD_OTHER;
+	}
+
+	if ( EnginePlainName( norm, base, sizeof( base ) ) && EngineHasClass( base ) ) {
+		if ( baseOut ) EngineCopyString( baseOut, baseOutSize, base );
 		return idAdvDebugProvider::ADV_FIELD_STRUCT;
 	}
 	return idAdvDebugProvider::ADV_FIELD_OTHER;
 }
+
+// Runtime layout of idList<T> (same for every element type): int num; int size;
+// int granularity; T *list; - the pointer sits at the alignment of void*.
+struct EngineIdListHeader_t {
+	int		num;
+	int		size;
+	int		granularity;
+	void	*list;
+};
+
+static int EngineListNum( const void *listAddr ) {
+	int num = 0;
+	memcpy( &num, (const unsigned char *)listAddr + offsetof( EngineIdListHeader_t, num ), sizeof( num ) );
+	return num > 0 ? num : 0;
+}
+
+static const void *EngineListData( const void *listAddr ) {
+	const void *data = NULL;
+	memcpy( &data, (const unsigned char *)listAddr + offsetof( EngineIdListHeader_t, list ), sizeof( data ) );
+	return data;
+}
+
 
 /*
 ===============================================================================
@@ -184,7 +511,7 @@ static const engineSubsys_t engineSubsystems[] = {
 	{ NULL,				NULL,							NULL },						// 11 AF
 	{ "FileSystem",		"idFileSystemLocal",			&fileSystemLocal },					// 12
 	{ "Session",		"idSessionLocal",				&sessLocal },				// 13
-	{ NULL,				NULL,							NULL },						// 14 Input
+	{ "Input",			"idUsercmdGenLocal",		NULL },						// 14 (runtime usercmdGen)
 	{ NULL,				NULL,							NULL },						// 15 Usercmds (game)
 	{ "CollisionModel",	"idCollisionModelManagerLocal",	collisionModelManager },	// 16
 };
@@ -195,12 +522,19 @@ struct engineResolved_t {
 	const void *ptr;
 	char		className[64];
 	bool		isArray;
+	bool		isLinkList;
 	int			arrayCount;
 	int			elemSize;
 	char		elemType[48];
 	int			elemKind;
 	bool		valid;
 };
+
+// memory of the index-th element: idList/array storage or a walked list node
+static const void *EngineResolvedElem( const engineResolved_t &r, int index ) {
+	if ( r.isLinkList ) return EngineLinkListElem( r.ptr, index, NULL );
+	return (const unsigned char *)r.ptr + index * r.elemSize;
+}
 
 class idAdvDebugProviderEngine : public idAdvDebugProvider {
 public:
@@ -216,6 +550,7 @@ public:
 	bool GetTargetField( const advTarget_t &target, int index, advField_t &out ) const;
 	bool ReadTargetField( const advTarget_t &target, int index, float value[3], char *textOut, int textSize ) const;
 	bool WriteTargetField( const advTarget_t &target, int index, int axis, float value ) const;
+	bool WriteTargetFieldString( const advTarget_t &target, int index, const char *text ) const;
 private:
 	bool ResolveTarget( const advTarget_t &target, engineResolved_t &out ) const;
 };
@@ -245,39 +580,88 @@ bool idAdvDebugProviderEngine::ResolveTarget( const advTarget_t &target, engineR
 	int idx = target.subsystemIndex;
 	if ( idx < 0 || idx >= ENGINE_SUBSYS_COUNT ) return false;
 	const engineSubsys_t &def = engineSubsystems[idx];
-	if ( !def.name || !def.cxxClass || !def.ptr ) return false;
-	out.ptr = def.ptr;
+	if ( !def.name || !def.cxxClass ) return false;
+	const void *basePtr = def.ptr;
+	if ( !basePtr && idx == 14 ) basePtr = usercmdGen;	// idUsercmdGenLocal behind the usercmdGen pointer
+	if ( !basePtr ) return false;
+	out.ptr = basePtr;
 	EngineCopyString( out.className, sizeof( out.className ), def.cxxClass );
 	out.valid = true;
 	int pathLen = target.fieldPathLen;
 	if ( pathLen < 0 ) pathLen = 0;
 	if ( pathLen > (int)( sizeof( target.fieldPath ) / sizeof( target.fieldPath[0] ) ) ) return false;
 	for ( int step = 0; step < pathLen; step++ ) {
+		const int index = target.fieldPath[step];
+		if ( index < 0 ) { out.valid = false; return false; }
 		if ( out.isArray ) {
-			out.valid = false;
-			return false;
+			// step into an element of an array, of an idList or of a list of pointers
+			if ( index >= out.arrayCount ) { out.valid = false; return false; }
+			const unsigned char *elemPtr = (const unsigned char *)EngineResolvedElem( out, index );
+			if ( !elemPtr ) { out.valid = false; return false; }
+			if ( out.elemKind == idAdvDebugProvider::ADV_FIELD_STRUCT ) {
+				out.isArray = false;
+				out.isLinkList = false;
+				out.ptr = elemPtr;
+				EngineCopyString( out.className, sizeof( out.className ), out.elemType );
+			} else if ( out.elemKind == idAdvDebugProvider::ADV_FIELD_POINTER ) {
+				void *pointee = NULL;
+				memcpy( &pointee, elemPtr, sizeof( pointee ) );
+				char pbase[64];
+				if ( !pointee || !EnginePointerBase( out.elemType, pbase, sizeof( pbase ) ) ) { out.valid = false; return false; }
+				out.isArray = false;
+				out.isLinkList = false;
+				out.ptr = pointee;
+				EngineCopyString( out.className, sizeof( out.className ), pbase );
+			} else {
+				out.valid = false;
+				return false;
+			}
+			continue;
 		}
-		int fieldIndex = target.fieldPath[step];
 		const char *name = NULL, *type = NULL;
 		int offset = 0, size = 0;
-		if ( !EngineGetVar( out.className, fieldIndex, &name, &type, &offset, &size ) ) {
+		if ( !EngineGetVar( out.className, index, &name, &type, &offset, &size ) ) {
 			out.valid = false;
 			return false;
 		}
-		char base[64];
-		int count = 0;
-		int kind = EngineClassifyField( type, size, base, sizeof( base ), &count );
+		char baseTypeBuf[64];
+		int count = 0, elemKind = idAdvDebugProvider::ADV_FIELD_OTHER;
+		const int kind = EngineClassifyField( type, size, baseTypeBuf, sizeof( baseTypeBuf ), &count, &elemKind );
 		const unsigned char *p = (const unsigned char *)out.ptr + offset;
 		if ( kind == idAdvDebugProvider::ADV_FIELD_ARRAY ) {
 			out.isArray = true;
 			out.arrayCount = count;
 			out.elemSize = size / count;
-			out.elemKind = EngineFieldKindForType( base );
-			EngineCopyString( out.elemType, sizeof( out.elemType ), base );
+			out.elemKind = elemKind;
+			EngineCopyString( out.elemType, sizeof( out.elemType ), baseTypeBuf );
+			out.ptr = p;
+		} else if ( kind == idAdvDebugProvider::ADV_FIELD_LIST ) {
+			const int esize = EngineTypeSize( baseTypeBuf );
+			if ( esize <= 0 ) { out.valid = false; return false; }
+			out.isArray = true;
+			out.arrayCount = EngineListNum( p );
+			out.elemSize = esize;
+			out.elemKind = elemKind;
+			EngineCopyString( out.elemType, sizeof( out.elemType ), baseTypeBuf );
+			out.ptr = EngineListData( p );
+			if ( out.arrayCount > 0 && !out.ptr ) { out.valid = false; return false; }
+		} else if ( kind == idAdvDebugProvider::ADV_FIELD_LINKLIST ) {
+			out.isArray = true;
+			out.isLinkList = true;
+			out.arrayCount = EngineLinkListCount( p );
+			out.elemSize = (int)sizeof( void * );
+			out.elemKind = elemKind;
+			EngineCopyString( out.elemType, sizeof( out.elemType ), baseTypeBuf );
 			out.ptr = p;
 		} else if ( kind == idAdvDebugProvider::ADV_FIELD_STRUCT ) {
 			out.ptr = p;
-			EngineCopyString( out.className, sizeof( out.className ), base );
+			EngineCopyString( out.className, sizeof( out.className ), baseTypeBuf );
+		} else if ( kind == idAdvDebugProvider::ADV_FIELD_POINTER ) {
+			void *pointee = NULL;
+			memcpy( &pointee, p, sizeof( pointee ) );
+			if ( !pointee ) { out.valid = false; return false; }
+			out.ptr = pointee;
+			EngineCopyString( out.className, sizeof( out.className ), baseTypeBuf );
 		} else {
 			out.valid = false;
 			return false;
@@ -295,6 +679,7 @@ int idAdvDebugProviderEngine::GetTargetFieldCount( const advTarget_t &target ) c
 	engineResolved_t r;
 	if ( !ResolveTarget( target, r ) ) return 0;
 	if ( r.isArray ) return r.arrayCount;
+	if ( EngineIsEntityPtrType( r.className ) ) return 1;
 	return EngineCountVars( r.className );
 }
 
@@ -319,9 +704,8 @@ bool idAdvDebugProviderEngine::GetTargetField( const advTarget_t &target, int in
 	out.offset = offset;
 	out.size = size;
 	char base[64];
-	int count = 0;
-	int kind = EngineClassifyField( type, size, base, sizeof( base ), &count );
-	out.kind = ( kind == ADV_FIELD_STRUCT || kind == ADV_FIELD_ARRAY ) ? kind : EngineFieldKindForType( type );
+	int count = 0, elemKind = ADV_FIELD_OTHER;
+	out.kind = EngineClassifyField( type, size, base, sizeof( base ), &count, &elemKind );
 	return true;
 }
 
@@ -339,9 +723,12 @@ bool idAdvDebugProviderEngine::ReadTargetField( const advTarget_t &target, int i
 	} else {
 		const char *name = NULL;
 		if ( !EngineGetVar( r.className, index, &name, &type, &offset, &size ) ) return false;
-		kind = EngineFieldKindForType( type );
+		char baseTypeBuf[64];
+		int count = 0, elemKind = ADV_FIELD_OTHER;
+		kind = EngineClassifyField( type, size, baseTypeBuf, sizeof( baseTypeBuf ), &count, &elemKind );
 	}
-	const unsigned char *addr = (const unsigned char *)r.ptr + offset;
+	const unsigned char *addr = r.isArray ? (const unsigned char *)EngineResolvedElem( r, index ) : (const unsigned char *)r.ptr + offset;
+	if ( !addr ) return false;
 	value[0] = value[1] = value[2] = 0.0f;
 	switch ( kind ) {
 		case ADV_FIELD_INT: {
@@ -373,7 +760,56 @@ bool idAdvDebugProviderEngine::ReadTargetField( const advTarget_t &target, int i
 			idStr::snPrintf( textOut, textSize, "[%.2f | %.2f | %.2f]", v[0], v[1], v[2] );
 			return true;
 		}
+		case ADV_FIELD_POINTER: {
+			void *p = NULL;
+			memcpy( &p, addr, sizeof( p ) );
+			if ( p ) idStr::snPrintf( textOut, textSize, "<%s> 0x%llx", type ? type : "?", (unsigned long long)(size_t)p );
+			else idStr::snPrintf( textOut, textSize, "<%s> NULL", type ? type : "?" );
+			return false;
+		}
+		case ADV_FIELD_LIST: {
+			idStr::snPrintf( textOut, textSize, "<%s> %d items", type ? type : "list", EngineListNum( addr ) );
+			return false;
+		}
+		case ADV_FIELD_ENUM: {
+			int v = 0;
+			memcpy( &v, addr, sizeof( v ) < (size_t)size ? sizeof( v ) : (size_t)size );
+			value[0] = (float)v;
+			const char *ename = EngineEnumName( type ? type : "", v );
+			if ( ename ) idStr::snPrintf( textOut, textSize, "%d (%s)", v, ename );
+			else idStr::snPrintf( textOut, textSize, "%d", v );
+			return true;
+		}
+		case ADV_FIELD_STRING: {
+			if ( type && !strcmp( type, "idStr" ) ) {
+				const idStr *str = (const idStr *)addr;
+				idStr::snPrintf( textOut, textSize, "%s", str->c_str() );
+				return true;
+			}
+			if ( type && idStr::Cmpn( type, "char[", 5 ) == 0 && size > 0 ) {
+				int len = 0;
+				while ( len < size && len < textSize - 1 && addr[len] ) len++;
+				memcpy( textOut, addr, len );
+				textOut[len] = '\0';
+				return true;
+			}
+			const char *p = NULL;
+			memcpy( &p, addr, sizeof( p ) );
+			if ( p ) idStr::snPrintf( textOut, textSize, "%s", p );
+			else idStr::snPrintf( textOut, textSize, "NULL" );
+			return false;
+		}
+		case ADV_FIELD_LINKLIST: {
+			idStr::snPrintf( textOut, textSize, "<%s> %d nodes", type ? type : "idLinkList", EngineLinkListCount( addr ) );
+			return false;
+		}
 		default:
+			// idStr and idStrList elements show their text
+			if ( type && !strcmp( type, "idStr" ) ) {
+				const idStr *str = (const idStr *)addr;
+				idStr::snPrintf( textOut, textSize, "\"%s\"", str->c_str() );
+				return false;
+			}
 			idStr::snPrintf( textOut, textSize, "<%s>", type ? type : "?" );
 			return false;
 	}
@@ -382,6 +818,7 @@ bool idAdvDebugProviderEngine::ReadTargetField( const advTarget_t &target, int i
 bool idAdvDebugProviderEngine::WriteTargetField( const advTarget_t &target, int index, int axis, float value ) const {
 	engineResolved_t r;
 	if ( !ResolveTarget( target, r ) || index < 0 ) return false;
+	if ( r.isArray && r.isLinkList ) return false;
 	const char *type = NULL;
 	int offset = 0, size = 0, kind = ADV_FIELD_OTHER;
 	if ( r.isArray ) {
@@ -392,17 +829,25 @@ bool idAdvDebugProviderEngine::WriteTargetField( const advTarget_t &target, int 
 	} else {
 		const char *name = NULL;
 		if ( !EngineGetVar( r.className, index, &name, &type, &offset, &size ) ) return false;
-		kind = EngineFieldKindForType( type );
+		char baseTypeBuf[64];
+		int count = 0, elemKind = ADV_FIELD_OTHER;
+		kind = EngineClassifyField( type, size, baseTypeBuf, sizeof( baseTypeBuf ), &count, &elemKind );
 	}
 	unsigned char *addr = (unsigned char *)r.ptr + offset;
 	switch ( kind ) {
-		case ADV_FIELD_INT: {
-			int v = (int)( value < 0 ? value - 0.5f : value + 0.5f );
-			memcpy( addr, &v, sizeof( v ) );
+		case ADV_FIELD_INT:
+		case ADV_FIELD_ENUM: {
+			const int v = (int)( value < 0 ? value - 0.5f : value + 0.5f );
+			// short/char/long fields keep their real width
+			if ( size == 1 ) { signed char c = (signed char)v; memcpy( addr, &c, 1 ); }
+			else if ( size == 2 ) { short sh = (short)v; memcpy( addr, &sh, 2 ); }
+			else if ( size == 8 ) { long long ll = (long long)v; memcpy( addr, &ll, 8 ); }
+			else memcpy( addr, &v, sizeof( v ) );
 			return true;
 		}
 		case ADV_FIELD_FLOAT: {
-			memcpy( addr, &value, sizeof( value ) );
+			if ( size == 8 ) { double d = (double)value; memcpy( addr, &d, sizeof( d ) ); }
+			else memcpy( addr, &value, sizeof( value ) );
 			return true;
 		}
 		case ADV_FIELD_BOOL: {
@@ -419,6 +864,28 @@ bool idAdvDebugProviderEngine::WriteTargetField( const advTarget_t &target, int 
 		default:
 			return false;
 	}
+}
+
+bool idAdvDebugProviderEngine::WriteTargetFieldString( const advTarget_t &target, int index, const char *text ) const {
+	engineResolved_t r;
+	if ( !ResolveTarget( target, r ) || index < 0 || r.isArray || !text ) return false;
+	const char *name = NULL, *type = NULL;
+	int offset = 0, size = 0;
+	if ( !EngineGetVar( r.className, index, &name, &type, &offset, &size ) ) return false;
+	unsigned char *addr = (unsigned char *)r.ptr + offset;
+	if ( type && !strcmp( type, "idStr" ) ) {
+		idStr *str = (idStr *)addr;
+		*str = text;
+		return true;
+	}
+	if ( type && idStr::Cmpn( type, "char[", 5 ) == 0 && size > 0 ) {
+		const int len = (int)strlen( text );
+		const int copy = len < size - 1 ? len : size - 1;
+		if ( copy > 0 ) memcpy( addr, text, copy );
+		addr[copy] = '\0';
+		return true;
+	}
+	return false;
 }
 
 static idAdvDebugProviderEngine advDebugProviderEngine;

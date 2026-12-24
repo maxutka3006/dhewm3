@@ -171,6 +171,7 @@ public:
 	virtual bool			LoadAF( void );
 	bool					IsActiveAF( void ) const { return af.IsActive(); }
 	const char *			GetAFName( void ) const { return af.GetName(); }
+	idAF *					GetAF( void ) { return &af; }
 	idPhysics_AF *			GetAFPhysics( void ) { return af.GetPhysics(); }
 
 	void					SetCombatModel( void );

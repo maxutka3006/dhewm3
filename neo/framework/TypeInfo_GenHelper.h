@@ -19,6 +19,7 @@
 #include "framework/CmdSystem.h"
 #include "framework/CVarSystem.h"
 #include "framework/UsercmdGen.h"
+#include "framework/UsercmdGen_local.h"
 #include "framework/KeyInput.h"
 #include "framework/Game.h"
 

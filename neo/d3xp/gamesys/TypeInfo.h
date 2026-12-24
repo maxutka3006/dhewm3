@@ -55,6 +55,9 @@ void			ListTypeInfo_f( const idCmdArgs &args );
 int				AdvTypeInfo_CountVars( const char *className );
 bool			AdvTypeInfo_GetVar( const char *className, int index, const char **name, const char **type, int *offset, int *size );
 bool			AdvTypeInfo_HasClass( const char *className );
+int			AdvTypeInfo_ClassSize( const char *className );
+bool			AdvTypeInfo_FindEnum( const char *typeName );
+const char *	AdvTypeInfo_EnumName( const char *typeName, int value );
 
 void			WriteGameState_f( const idCmdArgs &args );
 void			CompareGameState_f( const idCmdArgs &args );

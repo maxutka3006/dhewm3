@@ -58,7 +58,12 @@ public:
 		ADV_FIELD_VEC3,
 		ADV_FIELD_ANGLES,
 		ADV_FIELD_STRUCT,	// nested class/struct whose fields can be browsed
-		ADV_FIELD_ARRAY		// fixed-size array of primitive elements
+		ADV_FIELD_ARRAY,	// fixed-size array of elements, opened as [0]..[count-1]
+		ADV_FIELD_POINTER,	// pointer to a class with introspection data; ENTER opens the pointee
+		ADV_FIELD_LIST,		// idList<...> with a dynamic element count, opened as [0]..[num-1]
+		ADV_FIELD_ENUM,		// enum with a generated name table; edited as an int
+		ADV_FIELD_STRING,	// idStr, char* or char[N]; ENTER starts typed text editing
+		ADV_FIELD_LINKLIST	// idLinkList<T>, opened as the owners it links (read-only walk)
 	};
 
 	enum advEntityFlags_t {
@@ -66,10 +71,32 @@ public:
 		ADV_ENT_AI		= 1 << 1,
 		ADV_ENT_LIGHT	= 1 << 2,
 		ADV_ENT_MOVER	= 1 << 3,
-		ADV_ENT_OTHER	= 1 << 4
+		ADV_ENT_OTHER	= 1 << 4,	// no specific class matched
+		ADV_ENT_WEAPON	= 1 << 5,
+		ADV_ENT_WORLDSPAWN = 1 << 6,
+		ADV_ENT_ANIMATED = 1 << 7,
+		ADV_ENT_AF		= 1 << 8,
+		ADV_ENT_AFATTACH = 1 << 9,
+		ADV_ENT_FX		= 1 << 10,
+		ADV_ENT_PROJECTILE = 1 << 11
 	};
 
-	enum { ADV_FILTER_ALL = 0, ADV_FILTER_PLAYER, ADV_FILTER_AI, ADV_FILTER_LIGHT, ADV_FILTER_MOVER };
+	enum advEntityFilter_t {
+		ADV_FILTER_ALL = 0,
+		ADV_FILTER_PLAYER,
+		ADV_FILTER_AI,
+		ADV_FILTER_LIGHT,
+		ADV_FILTER_MOVER,
+		ADV_FILTER_WEAPON,
+		ADV_FILTER_WORLDSPAWN,
+		ADV_FILTER_AF,
+		ADV_FILTER_AFATTACH,
+		ADV_FILTER_ANIMATED,
+		ADV_FILTER_FX,
+		ADV_FILTER_PROJECTILE,
+		ADV_FILTER_OTHER,
+		ADV_FILTER_COUNT
+	};
 
 	// a handle to a live entity or a subsystem, optionally pointing into a
 	// nested struct/array field (fieldPath holds field indices inside each
@@ -110,6 +137,8 @@ public:
 	virtual bool		GetTargetField( const advTarget_t &target, int index, advField_t &out ) const = 0;
 	virtual bool		ReadTargetField( const advTarget_t &target, int index, float value[3], char *textOut, int textSize ) const = 0;
 	virtual bool		WriteTargetField( const advTarget_t &target, int index, int axis, float value ) const = 0;
+	// replaces the whole text of an idStr or char[N] field; the default refuses
+	virtual bool		WriteTargetFieldString( const advTarget_t &target, int index, const char *value ) const { (void)target; (void)index; (void)value; return false; }
 };
 
 class idDebugMenu {

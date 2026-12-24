@@ -13,9 +13,9 @@
 
 	This file has been generated with the Type Info Generator v1.0 (c) 2004 id Software
 
-	1073 constants
-	91 enums
-	301 classes/structs/unions
+	1251 constants
+	109 enums
+	315 classes/structs/unions
 	13 templates
 	2 max inheritance level for 'idWinBackground'
 
@@ -754,6 +754,184 @@ static TYPEGEN_UNUSED constantInfo_t constantInfo[] = {
 	{ "int", "PURE_NEUTRAL", "1" },
 	{ "int", "PURE_ALWAYS", "2" },
 	{ "int", "PURE_NEVER", "3" },
+	{ "int", "SORT_PING", "0" },
+	{ "int", "SORT_SERVERNAME", "1" },
+	{ "int", "SORT_PLAYERS", "2" },
+	{ "int", "SORT_GAMETYPE", "3" },
+	{ "int", "SORT_MAP", "4" },
+	{ "int", "SORT_GAME", "5" },
+	{ "int", "idServerScan::IDLE", "0" },
+	{ "int", "idServerScan::WAIT_ON_INIT", "1" },
+	{ "int", "idServerScan::LAN_SCAN", "2" },
+	{ "int", "idServerScan::NET_SCAN", "3" },
+	{ "static const int", "idServerScan::MAX_PINGREQUESTS", "32" },
+	{ "static const int", "idServerScan::REPLY_TIMEOUT", "999" },
+	{ "static const int", "idServerScan::INCOMING_TIMEOUT", "1500" },
+	{ "static const int", "idServerScan::REFRESH_START", "10000" },
+	{ "int", "CS_DISCONNECTED", "0" },
+	{ "int", "CS_PURERESTART", "1" },
+	{ "int", "CS_CHALLENGING", "2" },
+	{ "int", "CS_CONNECTING", "3" },
+	{ "int", "CS_CONNECTED", "4" },
+	{ "int", "CS_INGAME", "5" },
+	{ "int", "AUTHKEY_BADKEY", "0" },
+	{ "int", "AUTHKEY_GUID", "1" },
+	{ "int", "AUTHKEY_BAD_INVALID", "0" },
+	{ "int", "AUTHKEY_BAD_BANNED", "1" },
+	{ "int", "AUTHKEY_BAD_INUSE", "2" },
+	{ "int", "AUTHKEY_BAD_MSG", "3" },
+	{ "int", "UPDATE_NONE", "0" },
+	{ "int", "UPDATE_SENT", "1" },
+	{ "int", "UPDATE_READY", "2" },
+	{ "int", "UPDATE_DLING", "3" },
+	{ "int", "UPDATE_DONE", "4" },
+	{ "const int", "MAX_CHALLENGES", "1024" },
+	{ "const int", "AUTHORIZE_TIMEOUT", "5000" },
+	{ "int", "CDK_WAIT", "0" },
+	{ "int", "CDK_OK", "1" },
+	{ "int", "CDK_ONLYLAN", "2" },
+	{ "int", "CDK_PUREWAIT", "3" },
+	{ "int", "CDK_PUREOK", "4" },
+	{ "int", "CDK_MAXSTATES", "5" },
+	{ "int", "AUTH_NONE", "0" },
+	{ "int", "AUTH_OK", "1" },
+	{ "int", "AUTH_WAIT", "2" },
+	{ "int", "AUTH_DENY", "3" },
+	{ "int", "AUTH_MAXSTATES", "4" },
+	{ "int", "AUTH_REPLY_WAITING", "0" },
+	{ "int", "AUTH_REPLY_UNKNOWN", "1" },
+	{ "int", "AUTH_REPLY_DENIED", "2" },
+	{ "int", "AUTH_REPLY_PRINT", "3" },
+	{ "int", "AUTH_REPLY_SRVWAIT", "4" },
+	{ "int", "AUTH_REPLY_MAXSTATES", "5" },
+	{ "int", "SCS_FREE", "0" },
+	{ "int", "SCS_ZOMBIE", "1" },
+	{ "int", "SCS_PUREWAIT", "2" },
+	{ "int", "SCS_CONNECTED", "3" },
+	{ "int", "SCS_INGAME", "4" },
+	{ "static const int", "idAsyncServer::stats_numsamples", "60" },
+	{ "int", "SERVER_UNRELIABLE_MESSAGE_EMPTY", "0" },
+	{ "int", "SERVER_UNRELIABLE_MESSAGE_PING", "1" },
+	{ "int", "SERVER_UNRELIABLE_MESSAGE_GAMEINIT", "2" },
+	{ "int", "SERVER_UNRELIABLE_MESSAGE_SNAPSHOT", "3" },
+	{ "int", "SERVER_RELIABLE_MESSAGE_PURE", "0" },
+	{ "int", "SERVER_RELIABLE_MESSAGE_RELOAD", "1" },
+	{ "int", "SERVER_RELIABLE_MESSAGE_CLIENTINFO", "2" },
+	{ "int", "SERVER_RELIABLE_MESSAGE_SYNCEDCVARS", "3" },
+	{ "int", "SERVER_RELIABLE_MESSAGE_PRINT", "4" },
+	{ "int", "SERVER_RELIABLE_MESSAGE_DISCONNECT", "5" },
+	{ "int", "SERVER_RELIABLE_MESSAGE_APPLYSNAPSHOT", "6" },
+	{ "int", "SERVER_RELIABLE_MESSAGE_GAME", "7" },
+	{ "int", "SERVER_RELIABLE_MESSAGE_ENTERGAME", "8" },
+	{ "int", "CLIENT_UNRELIABLE_MESSAGE_EMPTY", "0" },
+	{ "int", "CLIENT_UNRELIABLE_MESSAGE_PINGRESPONSE", "1" },
+	{ "int", "CLIENT_UNRELIABLE_MESSAGE_USERCMD", "2" },
+	{ "int", "CLIENT_RELIABLE_MESSAGE_PURE", "0" },
+	{ "int", "CLIENT_RELIABLE_MESSAGE_CLIENTINFO", "1" },
+	{ "int", "CLIENT_RELIABLE_MESSAGE_PRINT", "2" },
+	{ "int", "CLIENT_RELIABLE_MESSAGE_DISCONNECT", "3" },
+	{ "int", "CLIENT_RELIABLE_MESSAGE_GAME", "4" },
+	{ "int", "SERVER_PRINT_MISC", "0" },
+	{ "int", "SERVER_PRINT_BADPROTOCOL", "1" },
+	{ "int", "SERVER_PRINT_RCON", "2" },
+	{ "int", "SERVER_PRINT_GAMEDENY", "3" },
+	{ "int", "SERVER_PRINT_BADCHALLENGE", "4" },
+	{ "int", "SERVER_DL_REDIRECT", "1" },
+	{ "int", "SERVER_DL_LIST", "2" },
+	{ "int", "SERVER_DL_NONE", "3" },
+	{ "int", "SERVER_PAK_NO", "0" },
+	{ "int", "SERVER_PAK_YES", "1" },
+	{ "int", "SERVER_PAK_END", "2" },
+	{ "int", "UB_NONE", "0" },
+	{ "int", "UB_UP", "1" },
+	{ "int", "UB_DOWN", "2" },
+	{ "int", "UB_LEFT", "3" },
+	{ "int", "UB_RIGHT", "4" },
+	{ "int", "UB_FORWARD", "5" },
+	{ "int", "UB_BACK", "6" },
+	{ "int", "UB_LOOKUP", "7" },
+	{ "int", "UB_LOOKDOWN", "8" },
+	{ "int", "UB_STRAFE", "9" },
+	{ "int", "UB_MOVELEFT", "10" },
+	{ "int", "UB_MOVERIGHT", "11" },
+	{ "int", "UB_BUTTON0", "12" },
+	{ "int", "UB_BUTTON1", "13" },
+	{ "int", "UB_BUTTON2", "14" },
+	{ "int", "UB_BUTTON3", "15" },
+	{ "int", "UB_BUTTON4", "16" },
+	{ "int", "UB_BUTTON5", "17" },
+	{ "int", "UB_BUTTON6", "18" },
+	{ "int", "UB_BUTTON7", "19" },
+	{ "int", "UB_ATTACK", "20" },
+	{ "int", "UB_SPEED", "21" },
+	{ "int", "UB_ZOOM", "22" },
+	{ "int", "UB_SHOWSCORES", "23" },
+	{ "int", "UB_MLOOK", "24" },
+	{ "int", "UB_IMPULSE0", "25" },
+	{ "int", "UB_IMPULSE1", "26" },
+	{ "int", "UB_IMPULSE2", "27" },
+	{ "int", "UB_IMPULSE3", "28" },
+	{ "int", "UB_IMPULSE4", "29" },
+	{ "int", "UB_IMPULSE5", "30" },
+	{ "int", "UB_IMPULSE6", "31" },
+	{ "int", "UB_IMPULSE7", "32" },
+	{ "int", "UB_IMPULSE8", "33" },
+	{ "int", "UB_IMPULSE9", "34" },
+	{ "int", "UB_IMPULSE10", "35" },
+	{ "int", "UB_IMPULSE11", "36" },
+	{ "int", "UB_IMPULSE12", "37" },
+	{ "int", "UB_IMPULSE13", "38" },
+	{ "int", "UB_IMPULSE14", "39" },
+	{ "int", "UB_IMPULSE15", "40" },
+	{ "int", "UB_IMPULSE16", "41" },
+	{ "int", "UB_IMPULSE17", "42" },
+	{ "int", "UB_IMPULSE18", "43" },
+	{ "int", "UB_IMPULSE19", "44" },
+	{ "int", "UB_IMPULSE20", "45" },
+	{ "int", "UB_IMPULSE21", "46" },
+	{ "int", "UB_IMPULSE22", "47" },
+	{ "int", "UB_IMPULSE23", "48" },
+	{ "int", "UB_IMPULSE24", "49" },
+	{ "int", "UB_IMPULSE25", "50" },
+	{ "int", "UB_IMPULSE26", "51" },
+	{ "int", "UB_IMPULSE27", "52" },
+	{ "int", "UB_IMPULSE28", "53" },
+	{ "int", "UB_IMPULSE29", "54" },
+	{ "int", "UB_IMPULSE30", "55" },
+	{ "int", "UB_IMPULSE31", "56" },
+	{ "int", "UB_IMPULSE32", "57" },
+	{ "int", "UB_IMPULSE33", "58" },
+	{ "int", "UB_IMPULSE34", "59" },
+	{ "int", "UB_IMPULSE35", "60" },
+	{ "int", "UB_IMPULSE36", "61" },
+	{ "int", "UB_IMPULSE37", "62" },
+	{ "int", "UB_IMPULSE38", "63" },
+	{ "int", "UB_IMPULSE39", "64" },
+	{ "int", "UB_IMPULSE40", "65" },
+	{ "int", "UB_IMPULSE41", "66" },
+	{ "int", "UB_IMPULSE42", "67" },
+	{ "int", "UB_IMPULSE43", "68" },
+	{ "int", "UB_IMPULSE44", "69" },
+	{ "int", "UB_IMPULSE45", "70" },
+	{ "int", "UB_IMPULSE46", "71" },
+	{ "int", "UB_IMPULSE47", "72" },
+	{ "int", "UB_IMPULSE48", "73" },
+	{ "int", "UB_IMPULSE49", "74" },
+	{ "int", "UB_IMPULSE50", "75" },
+	{ "int", "UB_IMPULSE51", "76" },
+	{ "int", "UB_IMPULSE52", "77" },
+	{ "int", "UB_IMPULSE53", "78" },
+	{ "int", "UB_IMPULSE54", "79" },
+	{ "int", "UB_IMPULSE55", "80" },
+	{ "int", "UB_IMPULSE56", "81" },
+	{ "int", "UB_IMPULSE57", "82" },
+	{ "int", "UB_IMPULSE58", "83" },
+	{ "int", "UB_IMPULSE59", "84" },
+	{ "int", "UB_IMPULSE60", "85" },
+	{ "int", "UB_IMPULSE61", "86" },
+	{ "int", "UB_IMPULSE62", "87" },
+	{ "int", "UB_IMPULSE63", "88" },
+	{ "int", "UB_MAX_BUTTONS", "89" },
 	{ "int", "DS_FINISHED", "0" },
 	{ "int", "DS_RENDER", "1" },
 	{ "int", "DS_SOUND", "2" },
@@ -1944,6 +2122,249 @@ static enumValueInfo_t pureStatus_t_typeInfo[] = {
 	{ NULL, 0 }
 };
 
+static enumValueInfo_t serverSort_t_typeInfo[] = {
+	{ "SORT_PING", 0 },
+	{ "SORT_SERVERNAME", 1 },
+	{ "SORT_PLAYERS", 2 },
+	{ "SORT_GAMETYPE", 3 },
+	{ "SORT_MAP", 4 },
+	{ "SORT_GAME", 5 },
+	{ NULL, 0 }
+};
+
+static enumValueInfo_t idServerScan_scan_state_t_typeInfo[] = {
+	{ "IDLE", 0 },
+	{ "WAIT_ON_INIT", 1 },
+	{ "LAN_SCAN", 2 },
+	{ "NET_SCAN", 3 },
+	{ NULL, 0 }
+};
+
+static enumValueInfo_t clientState_t_typeInfo[] = {
+	{ "CS_DISCONNECTED", 0 },
+	{ "CS_PURERESTART", 1 },
+	{ "CS_CHALLENGING", 2 },
+	{ "CS_CONNECTING", 3 },
+	{ "CS_CONNECTED", 4 },
+	{ "CS_INGAME", 5 },
+	{ NULL, 0 }
+};
+
+static enumValueInfo_t authKeyMsg_t_typeInfo[] = {
+	{ "AUTHKEY_BADKEY", 0 },
+	{ "AUTHKEY_GUID", 1 },
+	{ NULL, 0 }
+};
+
+static enumValueInfo_t authBadKeyStatus_t_typeInfo[] = {
+	{ "AUTHKEY_BAD_INVALID", 0 },
+	{ "AUTHKEY_BAD_BANNED", 1 },
+	{ "AUTHKEY_BAD_INUSE", 2 },
+	{ "AUTHKEY_BAD_MSG", 3 },
+	{ NULL, 0 }
+};
+
+static enumValueInfo_t clientUpdateState_t_typeInfo[] = {
+	{ "UPDATE_NONE", 0 },
+	{ "UPDATE_SENT", 1 },
+	{ "UPDATE_READY", 2 },
+	{ "UPDATE_DLING", 3 },
+	{ "UPDATE_DONE", 4 },
+	{ NULL, 0 }
+};
+
+static enumValueInfo_t authState_t_typeInfo[] = {
+	{ "CDK_WAIT", 0 },
+	{ "CDK_OK", 1 },
+	{ "CDK_ONLYLAN", 2 },
+	{ "CDK_PUREWAIT", 3 },
+	{ "CDK_PUREOK", 4 },
+	{ "CDK_MAXSTATES", 5 },
+	{ NULL, 0 }
+};
+
+static enumValueInfo_t authReply_t_typeInfo[] = {
+	{ "AUTH_NONE", 0 },
+	{ "AUTH_OK", 1 },
+	{ "AUTH_WAIT", 2 },
+	{ "AUTH_DENY", 3 },
+	{ "AUTH_MAXSTATES", 4 },
+	{ NULL, 0 }
+};
+
+static enumValueInfo_t authReplyMsg_t_typeInfo[] = {
+	{ "AUTH_REPLY_WAITING", 0 },
+	{ "AUTH_REPLY_UNKNOWN", 1 },
+	{ "AUTH_REPLY_DENIED", 2 },
+	{ "AUTH_REPLY_PRINT", 3 },
+	{ "AUTH_REPLY_SRVWAIT", 4 },
+	{ "AUTH_REPLY_MAXSTATES", 5 },
+	{ NULL, 0 }
+};
+
+static enumValueInfo_t serverClientState_t_typeInfo[] = {
+	{ "SCS_FREE", 0 },
+	{ "SCS_ZOMBIE", 1 },
+	{ "SCS_PUREWAIT", 2 },
+	{ "SCS_CONNECTED", 3 },
+	{ "SCS_INGAME", 4 },
+	{ NULL, 0 }
+};
+
+static enumValueInfo_t enum_68_typeInfo[] = {
+	{ "SERVER_UNRELIABLE_MESSAGE_EMPTY", 0 },
+	{ "SERVER_UNRELIABLE_MESSAGE_PING", 1 },
+	{ "SERVER_UNRELIABLE_MESSAGE_GAMEINIT", 2 },
+	{ "SERVER_UNRELIABLE_MESSAGE_SNAPSHOT", 3 },
+	{ NULL, 0 }
+};
+
+static enumValueInfo_t enum_69_typeInfo[] = {
+	{ "SERVER_RELIABLE_MESSAGE_PURE", 0 },
+	{ "SERVER_RELIABLE_MESSAGE_RELOAD", 1 },
+	{ "SERVER_RELIABLE_MESSAGE_CLIENTINFO", 2 },
+	{ "SERVER_RELIABLE_MESSAGE_SYNCEDCVARS", 3 },
+	{ "SERVER_RELIABLE_MESSAGE_PRINT", 4 },
+	{ "SERVER_RELIABLE_MESSAGE_DISCONNECT", 5 },
+	{ "SERVER_RELIABLE_MESSAGE_APPLYSNAPSHOT", 6 },
+	{ "SERVER_RELIABLE_MESSAGE_GAME", 7 },
+	{ "SERVER_RELIABLE_MESSAGE_ENTERGAME", 8 },
+	{ NULL, 0 }
+};
+
+static enumValueInfo_t enum_70_typeInfo[] = {
+	{ "CLIENT_UNRELIABLE_MESSAGE_EMPTY", 0 },
+	{ "CLIENT_UNRELIABLE_MESSAGE_PINGRESPONSE", 1 },
+	{ "CLIENT_UNRELIABLE_MESSAGE_USERCMD", 2 },
+	{ NULL, 0 }
+};
+
+static enumValueInfo_t enum_71_typeInfo[] = {
+	{ "CLIENT_RELIABLE_MESSAGE_PURE", 0 },
+	{ "CLIENT_RELIABLE_MESSAGE_CLIENTINFO", 1 },
+	{ "CLIENT_RELIABLE_MESSAGE_PRINT", 2 },
+	{ "CLIENT_RELIABLE_MESSAGE_DISCONNECT", 3 },
+	{ "CLIENT_RELIABLE_MESSAGE_GAME", 4 },
+	{ NULL, 0 }
+};
+
+static enumValueInfo_t enum_72_typeInfo[] = {
+	{ "SERVER_PRINT_MISC", 0 },
+	{ "SERVER_PRINT_BADPROTOCOL", 1 },
+	{ "SERVER_PRINT_RCON", 2 },
+	{ "SERVER_PRINT_GAMEDENY", 3 },
+	{ "SERVER_PRINT_BADCHALLENGE", 4 },
+	{ NULL, 0 }
+};
+
+static enumValueInfo_t enum_73_typeInfo[] = {
+	{ "SERVER_DL_REDIRECT", 1 },
+	{ "SERVER_DL_LIST", 2 },
+	{ "SERVER_DL_NONE", 3 },
+	{ NULL, 0 }
+};
+
+static enumValueInfo_t enum_74_typeInfo[] = {
+	{ "SERVER_PAK_NO", 0 },
+	{ "SERVER_PAK_YES", 1 },
+	{ "SERVER_PAK_END", 2 },
+	{ NULL, 0 }
+};
+
+static enumValueInfo_t usercmdButton_t_typeInfo[] = {
+	{ "UB_NONE", 0 },
+	{ "UB_UP", 1 },
+	{ "UB_DOWN", 2 },
+	{ "UB_LEFT", 3 },
+	{ "UB_RIGHT", 4 },
+	{ "UB_FORWARD", 5 },
+	{ "UB_BACK", 6 },
+	{ "UB_LOOKUP", 7 },
+	{ "UB_LOOKDOWN", 8 },
+	{ "UB_STRAFE", 9 },
+	{ "UB_MOVELEFT", 10 },
+	{ "UB_MOVERIGHT", 11 },
+	{ "UB_BUTTON0", 12 },
+	{ "UB_BUTTON1", 13 },
+	{ "UB_BUTTON2", 14 },
+	{ "UB_BUTTON3", 15 },
+	{ "UB_BUTTON4", 16 },
+	{ "UB_BUTTON5", 17 },
+	{ "UB_BUTTON6", 18 },
+	{ "UB_BUTTON7", 19 },
+	{ "UB_ATTACK", 20 },
+	{ "UB_SPEED", 21 },
+	{ "UB_ZOOM", 22 },
+	{ "UB_SHOWSCORES", 23 },
+	{ "UB_MLOOK", 24 },
+	{ "UB_IMPULSE0", 25 },
+	{ "UB_IMPULSE1", 26 },
+	{ "UB_IMPULSE2", 27 },
+	{ "UB_IMPULSE3", 28 },
+	{ "UB_IMPULSE4", 29 },
+	{ "UB_IMPULSE5", 30 },
+	{ "UB_IMPULSE6", 31 },
+	{ "UB_IMPULSE7", 32 },
+	{ "UB_IMPULSE8", 33 },
+	{ "UB_IMPULSE9", 34 },
+	{ "UB_IMPULSE10", 35 },
+	{ "UB_IMPULSE11", 36 },
+	{ "UB_IMPULSE12", 37 },
+	{ "UB_IMPULSE13", 38 },
+	{ "UB_IMPULSE14", 39 },
+	{ "UB_IMPULSE15", 40 },
+	{ "UB_IMPULSE16", 41 },
+	{ "UB_IMPULSE17", 42 },
+	{ "UB_IMPULSE18", 43 },
+	{ "UB_IMPULSE19", 44 },
+	{ "UB_IMPULSE20", 45 },
+	{ "UB_IMPULSE21", 46 },
+	{ "UB_IMPULSE22", 47 },
+	{ "UB_IMPULSE23", 48 },
+	{ "UB_IMPULSE24", 49 },
+	{ "UB_IMPULSE25", 50 },
+	{ "UB_IMPULSE26", 51 },
+	{ "UB_IMPULSE27", 52 },
+	{ "UB_IMPULSE28", 53 },
+	{ "UB_IMPULSE29", 54 },
+	{ "UB_IMPULSE30", 55 },
+	{ "UB_IMPULSE31", 56 },
+	{ "UB_IMPULSE32", 57 },
+	{ "UB_IMPULSE33", 58 },
+	{ "UB_IMPULSE34", 59 },
+	{ "UB_IMPULSE35", 60 },
+	{ "UB_IMPULSE36", 61 },
+	{ "UB_IMPULSE37", 62 },
+	{ "UB_IMPULSE38", 63 },
+	{ "UB_IMPULSE39", 64 },
+	{ "UB_IMPULSE40", 65 },
+	{ "UB_IMPULSE41", 66 },
+	{ "UB_IMPULSE42", 67 },
+	{ "UB_IMPULSE43", 68 },
+	{ "UB_IMPULSE44", 69 },
+	{ "UB_IMPULSE45", 70 },
+	{ "UB_IMPULSE46", 71 },
+	{ "UB_IMPULSE47", 72 },
+	{ "UB_IMPULSE48", 73 },
+	{ "UB_IMPULSE49", 74 },
+	{ "UB_IMPULSE50", 75 },
+	{ "UB_IMPULSE51", 76 },
+	{ "UB_IMPULSE52", 77 },
+	{ "UB_IMPULSE53", 78 },
+	{ "UB_IMPULSE54", 79 },
+	{ "UB_IMPULSE55", 80 },
+	{ "UB_IMPULSE56", 81 },
+	{ "UB_IMPULSE57", 82 },
+	{ "UB_IMPULSE58", 83 },
+	{ "UB_IMPULSE59", 84 },
+	{ "UB_IMPULSE60", 85 },
+	{ "UB_IMPULSE61", 86 },
+	{ "UB_IMPULSE62", 87 },
+	{ "UB_IMPULSE63", 88 },
+	{ "UB_MAX_BUTTONS", 89 },
+	{ NULL, 0 }
+};
+
 static enumValueInfo_t demoSystem_t_typeInfo[] = {
 	{ "DS_FINISHED", 0 },
 	{ "DS_RENDER", 1 },
@@ -1978,7 +2399,7 @@ static enumValueInfo_t escReply_t_typeInfo[] = {
 	{ NULL, 0 }
 };
 
-static enumValueInfo_t enum_62_typeInfo[] = {
+static enumValueInfo_t enum_80_typeInfo[] = {
 	{ "TEST_PARTICLE_MODEL", 0 },
 	{ "TEST_PARTICLE_IMPACT", 1 },
 	{ "TEST_PARTICLE_MUZZLE", 2 },
@@ -2019,7 +2440,7 @@ static enumValueInfo_t cubeFiles_t_typeInfo[] = {
 	{ NULL, 0 }
 };
 
-static enumValueInfo_t idInteraction_enum_67_typeInfo[] = {
+static enumValueInfo_t idInteraction_enum_85_typeInfo[] = {
 	{ "FRUSTUM_UNINITIALIZED", 0 },
 	{ "FRUSTUM_INVALID", 1 },
 	{ "FRUSTUM_VALID", 2 },
@@ -2125,7 +2546,7 @@ static enumValueInfo_t soundDemoCommand_t_typeInfo[] = {
 	{ NULL, 0 }
 };
 
-static enumValueInfo_t enum_75_typeInfo[] = {
+static enumValueInfo_t enum_93_typeInfo[] = {
 	{ "WAVE_FORMAT_TAG_PCM", 1 },
 	{ "WAVE_FORMAT_TAG_OGG", 2 },
 	{ NULL, 0 }
@@ -2139,27 +2560,27 @@ static enumValueInfo_t removeStatus_t_typeInfo[] = {
 	{ NULL, 0 }
 };
 
-static enumValueInfo_t enum_77_typeInfo[] = {
+static enumValueInfo_t enum_95_typeInfo[] = {
 	{ "PLAYBACK_RESET", 0 },
 	{ "PLAYBACK_ADVANCING", 1 },
 	{ NULL, 0 }
 };
 
-static enumValueInfo_t idDeviceContext_enum_78_typeInfo[] = {
+static enumValueInfo_t idDeviceContext_enum_96_typeInfo[] = {
 	{ "CURSOR_ARROW", 0 },
 	{ "CURSOR_HAND", 1 },
 	{ "CURSOR_COUNT", 2 },
 	{ NULL, 0 }
 };
 
-static enumValueInfo_t idDeviceContext_enum_79_typeInfo[] = {
+static enumValueInfo_t idDeviceContext_enum_97_typeInfo[] = {
 	{ "ALIGN_LEFT", 0 },
 	{ "ALIGN_CENTER", 1 },
 	{ "ALIGN_RIGHT", 2 },
 	{ NULL, 0 }
 };
 
-static enumValueInfo_t idDeviceContext_enum_80_typeInfo[] = {
+static enumValueInfo_t idDeviceContext_enum_98_typeInfo[] = {
 	{ "SCROLLBAR_HBACK", 0 },
 	{ "SCROLLBAR_VBACK", 1 },
 	{ "SCROLLBAR_THUMB", 2 },
@@ -2171,7 +2592,7 @@ static enumValueInfo_t idDeviceContext_enum_80_typeInfo[] = {
 	{ NULL, 0 }
 };
 
-static enumValueInfo_t idDeviceContext_enum_81_typeInfo[] = {
+static enumValueInfo_t idDeviceContext_enum_99_typeInfo[] = {
 	{ "CST_ANCHOR_NONE", -1 },
 	{ "CST_ANCHOR_TOP_LEFT", 0 },
 	{ "CST_ANCHOR_TOP_CENTER", 1 },
@@ -2245,7 +2666,7 @@ static enumValueInfo_t wexpRegister_t_typeInfo[] = {
 	{ NULL, 0 }
 };
 
-static enumValueInfo_t idWindow_enum_86_typeInfo[] = {
+static enumValueInfo_t idWindow_enum_104_typeInfo[] = {
 	{ "ON_MOUSEENTER", 0 },
 	{ "ON_MOUSEEXIT", 1 },
 	{ "ON_ACTION", 2 },
@@ -2261,7 +2682,7 @@ static enumValueInfo_t idWindow_enum_86_typeInfo[] = {
 	{ NULL, 0 }
 };
 
-static enumValueInfo_t idWindow_enum_87_typeInfo[] = {
+static enumValueInfo_t idWindow_enum_105_typeInfo[] = {
 	{ "ADJUST_MOVE", 0 },
 	{ "ADJUST_TOP", 1 },
 	{ "ADJUST_RIGHT", 2 },
@@ -2288,7 +2709,7 @@ static enumValueInfo_t traceModel_t_typeInfo[] = {
 	{ NULL, 0 }
 };
 
-static enumValueInfo_t idMapPrimitive_enum_89_typeInfo[] = {
+static enumValueInfo_t idMapPrimitive_enum_107_typeInfo[] = {
 	{ "TYPE_INVALID", -1 },
 	{ "TYPE_BRUSH", 0 },
 	{ "TYPE_PATCH", 1 },
@@ -2362,16 +2783,34 @@ static enumTypeInfo_t enumTypeInfo[] = {
 	{ "dlMime_t", dlMime_t_typeInfo },
 	{ "findFile_t", findFile_t_typeInfo },
 	{ "pureStatus_t", pureStatus_t_typeInfo },
+	{ "serverSort_t", serverSort_t_typeInfo },
+	{ "idServerScan::scan_state_t", idServerScan_scan_state_t_typeInfo },
+	{ "clientState_t", clientState_t_typeInfo },
+	{ "authKeyMsg_t", authKeyMsg_t_typeInfo },
+	{ "authBadKeyStatus_t", authBadKeyStatus_t_typeInfo },
+	{ "clientUpdateState_t", clientUpdateState_t_typeInfo },
+	{ "authState_t", authState_t_typeInfo },
+	{ "authReply_t", authReply_t_typeInfo },
+	{ "authReplyMsg_t", authReplyMsg_t_typeInfo },
+	{ "serverClientState_t", serverClientState_t_typeInfo },
+	{ "enum_68", enum_68_typeInfo },
+	{ "enum_69", enum_69_typeInfo },
+	{ "enum_70", enum_70_typeInfo },
+	{ "enum_71", enum_71_typeInfo },
+	{ "enum_72", enum_72_typeInfo },
+	{ "enum_73", enum_73_typeInfo },
+	{ "enum_74", enum_74_typeInfo },
+	{ "usercmdButton_t", usercmdButton_t_typeInfo },
 	{ "demoSystem_t", demoSystem_t_typeInfo },
 	{ "cinStatus_t", cinStatus_t_typeInfo },
 	{ "allowReply_t", allowReply_t_typeInfo },
 	{ "escReply_t", escReply_t_typeInfo },
-	{ "enum_62", enum_62_typeInfo },
+	{ "enum_80", enum_80_typeInfo },
 	{ "imageState_t", imageState_t_typeInfo },
 	{ "textureDepth_t", textureDepth_t_typeInfo },
 	{ "textureType_t", textureType_t_typeInfo },
 	{ "cubeFiles_t", cubeFiles_t_typeInfo },
-	{ "idInteraction::enum_67", idInteraction_enum_67_typeInfo },
+	{ "idInteraction::enum_85", idInteraction_enum_85_typeInfo },
 	{ "demoCommand_t", demoCommand_t_typeInfo },
 	{ "renderCommand_t", renderCommand_t_typeInfo },
 	{ "backEndName_t", backEndName_t_typeInfo },
@@ -2379,21 +2818,21 @@ static enumTypeInfo_t enumTypeInfo[] = {
 	{ "programParameter_t", programParameter_t_typeInfo },
 	{ "shadowGen_t", shadowGen_t_typeInfo },
 	{ "soundDemoCommand_t", soundDemoCommand_t_typeInfo },
-	{ "enum_75", enum_75_typeInfo },
+	{ "enum_93", enum_93_typeInfo },
 	{ "removeStatus_t", removeStatus_t_typeInfo },
-	{ "enum_77", enum_77_typeInfo },
-	{ "idDeviceContext::enum_78", idDeviceContext_enum_78_typeInfo },
-	{ "idDeviceContext::enum_79", idDeviceContext_enum_79_typeInfo },
-	{ "idDeviceContext::enum_80", idDeviceContext_enum_80_typeInfo },
-	{ "idDeviceContext::enum_81", idDeviceContext_enum_81_typeInfo },
+	{ "enum_95", enum_95_typeInfo },
+	{ "idDeviceContext::enum_96", idDeviceContext_enum_96_typeInfo },
+	{ "idDeviceContext::enum_97", idDeviceContext_enum_97_typeInfo },
+	{ "idDeviceContext::enum_98", idDeviceContext_enum_98_typeInfo },
+	{ "idDeviceContext::enum_99", idDeviceContext_enum_99_typeInfo },
 	{ "extrapolation_t", extrapolation_t_typeInfo },
 	{ "idRegister::REGTYPE", idRegister_REGTYPE_typeInfo },
 	{ "wexpOpType_t", wexpOpType_t_typeInfo },
 	{ "wexpRegister_t", wexpRegister_t_typeInfo },
-	{ "idWindow::enum_86", idWindow_enum_86_typeInfo },
-	{ "idWindow::enum_87", idWindow_enum_87_typeInfo },
+	{ "idWindow::enum_104", idWindow_enum_104_typeInfo },
+	{ "idWindow::enum_105", idWindow_enum_105_typeInfo },
 	{ "traceModel_t", traceModel_t_typeInfo },
-	{ "idMapPrimitive::enum_89", idMapPrimitive_enum_89_typeInfo },
+	{ "idMapPrimitive::enum_107", idMapPrimitive_enum_107_typeInfo },
 	{ "contactType_t", contactType_t_typeInfo },
 	{ NULL, NULL }
 };
@@ -3735,7 +4174,270 @@ static classVariableInfo_t idFileSystemLocal_typeInfo[] = {
 	{ NULL, 0 }
 };
 
+static classVariableInfo_t idMsgQueue_typeInfo[] = {
+	{ "byte[16384]", "buffer", (int)(size_t)(&((idMsgQueue *)0)->buffer), sizeof( ((idMsgQueue *)0)->buffer ) },
+	{ "int", "first", (int)(size_t)(&((idMsgQueue *)0)->first), sizeof( ((idMsgQueue *)0)->first ) },
+	{ "int", "last", (int)(size_t)(&((idMsgQueue *)0)->last), sizeof( ((idMsgQueue *)0)->last ) },
+	{ "int", "startIndex", (int)(size_t)(&((idMsgQueue *)0)->startIndex), sizeof( ((idMsgQueue *)0)->startIndex ) },
+	{ "int", "endIndex", (int)(size_t)(&((idMsgQueue *)0)->endIndex), sizeof( ((idMsgQueue *)0)->endIndex ) },
+	{ NULL, 0 }
+};
+
+static classVariableInfo_t idMsgChannel_typeInfo[] = {
+	{ "netadr_t", "remoteAddress", (int)(size_t)(&((idMsgChannel *)0)->remoteAddress), sizeof( ((idMsgChannel *)0)->remoteAddress ) },
+	{ "int", "id", (int)(size_t)(&((idMsgChannel *)0)->id), sizeof( ((idMsgChannel *)0)->id ) },
+	{ "int", "maxRate", (int)(size_t)(&((idMsgChannel *)0)->maxRate), sizeof( ((idMsgChannel *)0)->maxRate ) },
+	{ "idCompressor *", "compressor", (int)(size_t)(&((idMsgChannel *)0)->compressor), sizeof( ((idMsgChannel *)0)->compressor ) },
+	{ "int", "lastSendTime", (int)(size_t)(&((idMsgChannel *)0)->lastSendTime), sizeof( ((idMsgChannel *)0)->lastSendTime ) },
+	{ "int", "lastDataBytes", (int)(size_t)(&((idMsgChannel *)0)->lastDataBytes), sizeof( ((idMsgChannel *)0)->lastDataBytes ) },
+	{ "int", "outgoingRateTime", (int)(size_t)(&((idMsgChannel *)0)->outgoingRateTime), sizeof( ((idMsgChannel *)0)->outgoingRateTime ) },
+	{ "int", "outgoingRateBytes", (int)(size_t)(&((idMsgChannel *)0)->outgoingRateBytes), sizeof( ((idMsgChannel *)0)->outgoingRateBytes ) },
+	{ "int", "incomingRateTime", (int)(size_t)(&((idMsgChannel *)0)->incomingRateTime), sizeof( ((idMsgChannel *)0)->incomingRateTime ) },
+	{ "int", "incomingRateBytes", (int)(size_t)(&((idMsgChannel *)0)->incomingRateBytes), sizeof( ((idMsgChannel *)0)->incomingRateBytes ) },
+	{ "float", "outgoingCompression", (int)(size_t)(&((idMsgChannel *)0)->outgoingCompression), sizeof( ((idMsgChannel *)0)->outgoingCompression ) },
+	{ "float", "incomingCompression", (int)(size_t)(&((idMsgChannel *)0)->incomingCompression), sizeof( ((idMsgChannel *)0)->incomingCompression ) },
+	{ "float", "incomingReceivedPackets", (int)(size_t)(&((idMsgChannel *)0)->incomingReceivedPackets), sizeof( ((idMsgChannel *)0)->incomingReceivedPackets ) },
+	{ "float", "incomingDroppedPackets", (int)(size_t)(&((idMsgChannel *)0)->incomingDroppedPackets), sizeof( ((idMsgChannel *)0)->incomingDroppedPackets ) },
+	{ "int", "incomingPacketLossTime", (int)(size_t)(&((idMsgChannel *)0)->incomingPacketLossTime), sizeof( ((idMsgChannel *)0)->incomingPacketLossTime ) },
+	{ "int", "outgoingSequence", (int)(size_t)(&((idMsgChannel *)0)->outgoingSequence), sizeof( ((idMsgChannel *)0)->outgoingSequence ) },
+	{ "int", "incomingSequence", (int)(size_t)(&((idMsgChannel *)0)->incomingSequence), sizeof( ((idMsgChannel *)0)->incomingSequence ) },
+	{ "bool", "unsentFragments", (int)(size_t)(&((idMsgChannel *)0)->unsentFragments), sizeof( ((idMsgChannel *)0)->unsentFragments ) },
+	{ "int", "unsentFragmentStart", (int)(size_t)(&((idMsgChannel *)0)->unsentFragmentStart), sizeof( ((idMsgChannel *)0)->unsentFragmentStart ) },
+	{ "byte[16384]", "unsentBuffer", (int)(size_t)(&((idMsgChannel *)0)->unsentBuffer), sizeof( ((idMsgChannel *)0)->unsentBuffer ) },
+	{ "idBitMsg", "unsentMsg", (int)(size_t)(&((idMsgChannel *)0)->unsentMsg), sizeof( ((idMsgChannel *)0)->unsentMsg ) },
+	{ "int", "fragmentSequence", (int)(size_t)(&((idMsgChannel *)0)->fragmentSequence), sizeof( ((idMsgChannel *)0)->fragmentSequence ) },
+	{ "int", "fragmentLength", (int)(size_t)(&((idMsgChannel *)0)->fragmentLength), sizeof( ((idMsgChannel *)0)->fragmentLength ) },
+	{ "byte[16384]", "fragmentBuffer", (int)(size_t)(&((idMsgChannel *)0)->fragmentBuffer), sizeof( ((idMsgChannel *)0)->fragmentBuffer ) },
+	{ "idMsgQueue", "reliableSend", (int)(size_t)(&((idMsgChannel *)0)->reliableSend), sizeof( ((idMsgChannel *)0)->reliableSend ) },
+	{ "idMsgQueue", "reliableReceive", (int)(size_t)(&((idMsgChannel *)0)->reliableReceive), sizeof( ((idMsgChannel *)0)->reliableReceive ) },
+	{ NULL, 0 }
+};
+
+static classVariableInfo_t idUserInterface_typeInfo[] = {
+	{ NULL, 0 }
+};
+
+static classVariableInfo_t idUserInterfaceManager_typeInfo[] = {
+	{ NULL, 0 }
+};
+
+static classVariableInfo_t inServer_t_typeInfo[] = {
+	{ "netadr_t", "adr", (int)(size_t)(&((inServer_t *)0)->adr), sizeof( ((inServer_t *)0)->adr ) },
+	{ "int", "id", (int)(size_t)(&((inServer_t *)0)->id), sizeof( ((inServer_t *)0)->id ) },
+	{ "int", "time", (int)(size_t)(&((inServer_t *)0)->time), sizeof( ((inServer_t *)0)->time ) },
+	{ NULL, 0 }
+};
+
+static classVariableInfo_t networkServer_t_typeInfo[] = {
+	{ "netadr_t", "adr", (int)(size_t)(&((networkServer_t *)0)->adr), sizeof( ((networkServer_t *)0)->adr ) },
+	{ "idDict", "serverInfo", (int)(size_t)(&((networkServer_t *)0)->serverInfo), sizeof( ((networkServer_t *)0)->serverInfo ) },
+	{ "int", "ping", (int)(size_t)(&((networkServer_t *)0)->ping), sizeof( ((networkServer_t *)0)->ping ) },
+	{ "int", "id", (int)(size_t)(&((networkServer_t *)0)->id), sizeof( ((networkServer_t *)0)->id ) },
+	{ "int", "clients", (int)(size_t)(&((networkServer_t *)0)->clients), sizeof( ((networkServer_t *)0)->clients ) },
+	{ "char[1024]", "nickname", (int)(size_t)(&((networkServer_t *)0)->nickname), sizeof( ((networkServer_t *)0)->nickname ) },
+	{ "short[32]", "pings", (int)(size_t)(&((networkServer_t *)0)->pings), sizeof( ((networkServer_t *)0)->pings ) },
+	{ "int[32]", "rate", (int)(size_t)(&((networkServer_t *)0)->rate), sizeof( ((networkServer_t *)0)->rate ) },
+	{ "int", "challenge", (int)(size_t)(&((networkServer_t *)0)->challenge), sizeof( ((networkServer_t *)0)->challenge ) },
+	{ NULL, 0 }
+};
+
+static classVariableInfo_t idServerScan_typeInfo[] = {
+	{ "scan_state_t", "scan_state", (int)(size_t)(&((idServerScan *)0)->scan_state), sizeof( ((idServerScan *)0)->scan_state ) },
+	{ "bool", "incoming_net", (int)(size_t)(&((idServerScan *)0)->incoming_net), sizeof( ((idServerScan *)0)->incoming_net ) },
+	{ "bool", "incoming_useTimeout", (int)(size_t)(&((idServerScan *)0)->incoming_useTimeout), sizeof( ((idServerScan *)0)->incoming_useTimeout ) },
+	{ "int", "incoming_lastTime", (int)(size_t)(&((idServerScan *)0)->incoming_lastTime), sizeof( ((idServerScan *)0)->incoming_lastTime ) },
+	{ "int", "lan_pingtime", (int)(size_t)(&((idServerScan *)0)->lan_pingtime), sizeof( ((idServerScan *)0)->lan_pingtime ) },
+	{ "idDict", "net_info", (int)(size_t)(&((idServerScan *)0)->net_info), sizeof( ((idServerScan *)0)->net_info ) },
+	{ "idList < inServer_t >", "net_servers", (int)(size_t)(&((idServerScan *)0)->net_servers), sizeof( ((idServerScan *)0)->net_servers ) },
+	{ "int", "cur_info", (int)(size_t)(&((idServerScan *)0)->cur_info), sizeof( ((idServerScan *)0)->cur_info ) },
+	{ "idUserInterface *", "m_pGUI", (int)(size_t)(&((idServerScan *)0)->m_pGUI), sizeof( ((idServerScan *)0)->m_pGUI ) },
+	{ "idListGUI *", "listGUI", (int)(size_t)(&((idServerScan *)0)->listGUI), sizeof( ((idServerScan *)0)->listGUI ) },
+	{ "serverSort_t", "m_sort", (int)(size_t)(&((idServerScan *)0)->m_sort), sizeof( ((idServerScan *)0)->m_sort ) },
+	{ "bool", "m_sortAscending", (int)(size_t)(&((idServerScan *)0)->m_sortAscending), sizeof( ((idServerScan *)0)->m_sortAscending ) },
+	{ "idList < int >", "m_sortedServers", (int)(size_t)(&((idServerScan *)0)->m_sortedServers), sizeof( ((idServerScan *)0)->m_sortedServers ) },
+	{ "idStr", "screenshot", (int)(size_t)(&((idServerScan *)0)->screenshot), sizeof( ((idServerScan *)0)->screenshot ) },
+	{ "int", "challenge", (int)(size_t)(&((idServerScan *)0)->challenge), sizeof( ((idServerScan *)0)->challenge ) },
+	{ "int", "endWaitTime", (int)(size_t)(&((idServerScan *)0)->endWaitTime), sizeof( ((idServerScan *)0)->endWaitTime ) },
+	{ NULL, 0 }
+};
+
+static classVariableInfo_t pakDlEntry_t_typeInfo[] = {
+	{ "idStr", "url", (int)(size_t)(&((pakDlEntry_t *)0)->url), sizeof( ((pakDlEntry_t *)0)->url ) },
+	{ "idStr", "filename", (int)(size_t)(&((pakDlEntry_t *)0)->filename), sizeof( ((pakDlEntry_t *)0)->filename ) },
+	{ "int", "size", (int)(size_t)(&((pakDlEntry_t *)0)->size), sizeof( ((pakDlEntry_t *)0)->size ) },
+	{ "int", "checksum", (int)(size_t)(&((pakDlEntry_t *)0)->checksum), sizeof( ((pakDlEntry_t *)0)->checksum ) },
+	{ NULL, 0 }
+};
+
+static classVariableInfo_t idAsyncClient_typeInfo[] = {
+	{ "idServerScan", "serverList", (int)(size_t)(&((idAsyncClient *)0)->serverList), sizeof( ((idAsyncClient *)0)->serverList ) },
+	{ "bool", "active", (int)(size_t)(&((idAsyncClient *)0)->active), sizeof( ((idAsyncClient *)0)->active ) },
+	{ "int", "realTime", (int)(size_t)(&((idAsyncClient *)0)->realTime), sizeof( ((idAsyncClient *)0)->realTime ) },
+	{ "int", "clientTime", (int)(size_t)(&((idAsyncClient *)0)->clientTime), sizeof( ((idAsyncClient *)0)->clientTime ) },
+	{ "idPort", "clientPort", (int)(size_t)(&((idAsyncClient *)0)->clientPort), sizeof( ((idAsyncClient *)0)->clientPort ) },
+	{ "int", "clientId", (int)(size_t)(&((idAsyncClient *)0)->clientId), sizeof( ((idAsyncClient *)0)->clientId ) },
+	{ "int", "clientDataChecksum", (int)(size_t)(&((idAsyncClient *)0)->clientDataChecksum), sizeof( ((idAsyncClient *)0)->clientDataChecksum ) },
+	{ "int", "clientNum", (int)(size_t)(&((idAsyncClient *)0)->clientNum), sizeof( ((idAsyncClient *)0)->clientNum ) },
+	{ "clientState_t", "clientState", (int)(size_t)(&((idAsyncClient *)0)->clientState), sizeof( ((idAsyncClient *)0)->clientState ) },
+	{ "int", "clientPrediction", (int)(size_t)(&((idAsyncClient *)0)->clientPrediction), sizeof( ((idAsyncClient *)0)->clientPrediction ) },
+	{ "int", "clientPredictTime", (int)(size_t)(&((idAsyncClient *)0)->clientPredictTime), sizeof( ((idAsyncClient *)0)->clientPredictTime ) },
+	{ "netadr_t", "serverAddress", (int)(size_t)(&((idAsyncClient *)0)->serverAddress), sizeof( ((idAsyncClient *)0)->serverAddress ) },
+	{ "int", "serverId", (int)(size_t)(&((idAsyncClient *)0)->serverId), sizeof( ((idAsyncClient *)0)->serverId ) },
+	{ "int", "serverChallenge", (int)(size_t)(&((idAsyncClient *)0)->serverChallenge), sizeof( ((idAsyncClient *)0)->serverChallenge ) },
+	{ "int", "serverMessageSequence", (int)(size_t)(&((idAsyncClient *)0)->serverMessageSequence), sizeof( ((idAsyncClient *)0)->serverMessageSequence ) },
+	{ "netadr_t", "lastRconAddress", (int)(size_t)(&((idAsyncClient *)0)->lastRconAddress), sizeof( ((idAsyncClient *)0)->lastRconAddress ) },
+	{ "int", "lastRconTime", (int)(size_t)(&((idAsyncClient *)0)->lastRconTime), sizeof( ((idAsyncClient *)0)->lastRconTime ) },
+	{ "idMsgChannel", "channel", (int)(size_t)(&((idAsyncClient *)0)->channel), sizeof( ((idAsyncClient *)0)->channel ) },
+	{ "int", "lastConnectTime", (int)(size_t)(&((idAsyncClient *)0)->lastConnectTime), sizeof( ((idAsyncClient *)0)->lastConnectTime ) },
+	{ "int", "lastEmptyTime", (int)(size_t)(&((idAsyncClient *)0)->lastEmptyTime), sizeof( ((idAsyncClient *)0)->lastEmptyTime ) },
+	{ "int", "lastPacketTime", (int)(size_t)(&((idAsyncClient *)0)->lastPacketTime), sizeof( ((idAsyncClient *)0)->lastPacketTime ) },
+	{ "int", "lastSnapshotTime", (int)(size_t)(&((idAsyncClient *)0)->lastSnapshotTime), sizeof( ((idAsyncClient *)0)->lastSnapshotTime ) },
+	{ "int", "snapshotSequence", (int)(size_t)(&((idAsyncClient *)0)->snapshotSequence), sizeof( ((idAsyncClient *)0)->snapshotSequence ) },
+	{ "int", "snapshotGameFrame", (int)(size_t)(&((idAsyncClient *)0)->snapshotGameFrame), sizeof( ((idAsyncClient *)0)->snapshotGameFrame ) },
+	{ "int", "snapshotGameTime", (int)(size_t)(&((idAsyncClient *)0)->snapshotGameTime), sizeof( ((idAsyncClient *)0)->snapshotGameTime ) },
+	{ "int", "gameInitId", (int)(size_t)(&((idAsyncClient *)0)->gameInitId), sizeof( ((idAsyncClient *)0)->gameInitId ) },
+	{ "int", "gameFrame", (int)(size_t)(&((idAsyncClient *)0)->gameFrame), sizeof( ((idAsyncClient *)0)->gameFrame ) },
+	{ "int", "gameTime", (int)(size_t)(&((idAsyncClient *)0)->gameTime), sizeof( ((idAsyncClient *)0)->gameTime ) },
+	{ "int", "gameTimeResidual", (int)(size_t)(&((idAsyncClient *)0)->gameTimeResidual), sizeof( ((idAsyncClient *)0)->gameTimeResidual ) },
+	{ "usercmd_t[8192]", "userCmds", (int)(size_t)(&((idAsyncClient *)0)->userCmds), sizeof( ((idAsyncClient *)0)->userCmds ) },
+	{ "idUserInterface *", "guiNetMenu", (int)(size_t)(&((idAsyncClient *)0)->guiNetMenu), sizeof( ((idAsyncClient *)0)->guiNetMenu ) },
+	{ "clientUpdateState_t", "updateState", (int)(size_t)(&((idAsyncClient *)0)->updateState), sizeof( ((idAsyncClient *)0)->updateState ) },
+	{ "int", "updateSentTime", (int)(size_t)(&((idAsyncClient *)0)->updateSentTime), sizeof( ((idAsyncClient *)0)->updateSentTime ) },
+	{ "idStr", "updateMSG", (int)(size_t)(&((idAsyncClient *)0)->updateMSG), sizeof( ((idAsyncClient *)0)->updateMSG ) },
+	{ "idStr", "updateURL", (int)(size_t)(&((idAsyncClient *)0)->updateURL), sizeof( ((idAsyncClient *)0)->updateURL ) },
+	{ "bool", "updateDirectDownload", (int)(size_t)(&((idAsyncClient *)0)->updateDirectDownload), sizeof( ((idAsyncClient *)0)->updateDirectDownload ) },
+	{ "idStr", "updateFile", (int)(size_t)(&((idAsyncClient *)0)->updateFile), sizeof( ((idAsyncClient *)0)->updateFile ) },
+	{ "dlMime_t", "updateMime", (int)(size_t)(&((idAsyncClient *)0)->updateMime), sizeof( ((idAsyncClient *)0)->updateMime ) },
+	{ "idStr", "updateFallback", (int)(size_t)(&((idAsyncClient *)0)->updateFallback), sizeof( ((idAsyncClient *)0)->updateFallback ) },
+	{ "bool", "showUpdateMessage", (int)(size_t)(&((idAsyncClient *)0)->showUpdateMessage), sizeof( ((idAsyncClient *)0)->showUpdateMessage ) },
+	{ "backgroundDownload_t", "backgroundDownload", (int)(size_t)(&((idAsyncClient *)0)->backgroundDownload), sizeof( ((idAsyncClient *)0)->backgroundDownload ) },
+	{ "int", "dltotal", (int)(size_t)(&((idAsyncClient *)0)->dltotal), sizeof( ((idAsyncClient *)0)->dltotal ) },
+	{ "int", "dlnow", (int)(size_t)(&((idAsyncClient *)0)->dlnow), sizeof( ((idAsyncClient *)0)->dlnow ) },
+	{ "int", "lastFrameDelta", (int)(size_t)(&((idAsyncClient *)0)->lastFrameDelta), sizeof( ((idAsyncClient *)0)->lastFrameDelta ) },
+	{ "int", "dlRequest", (int)(size_t)(&((idAsyncClient *)0)->dlRequest), sizeof( ((idAsyncClient *)0)->dlRequest ) },
+	{ "int[128]", "dlChecksums", (int)(size_t)(&((idAsyncClient *)0)->dlChecksums), sizeof( ((idAsyncClient *)0)->dlChecksums ) },
+	{ "int", "dlCount", (int)(size_t)(&((idAsyncClient *)0)->dlCount), sizeof( ((idAsyncClient *)0)->dlCount ) },
+	{ "idList < pakDlEntry_t >", "dlList", (int)(size_t)(&((idAsyncClient *)0)->dlList), sizeof( ((idAsyncClient *)0)->dlList ) },
+	{ "int", "currentDlSize", (int)(size_t)(&((idAsyncClient *)0)->currentDlSize), sizeof( ((idAsyncClient *)0)->currentDlSize ) },
+	{ "int", "totalDlSize", (int)(size_t)(&((idAsyncClient *)0)->totalDlSize), sizeof( ((idAsyncClient *)0)->totalDlSize ) },
+	{ NULL, 0 }
+};
+
+static classVariableInfo_t challenge_t_typeInfo[] = {
+	{ "netadr_t", "address", (int)(size_t)(&((challenge_t *)0)->address), sizeof( ((challenge_t *)0)->address ) },
+	{ "int", "clientId", (int)(size_t)(&((challenge_t *)0)->clientId), sizeof( ((challenge_t *)0)->clientId ) },
+	{ "int", "challenge", (int)(size_t)(&((challenge_t *)0)->challenge), sizeof( ((challenge_t *)0)->challenge ) },
+	{ "int", "time", (int)(size_t)(&((challenge_t *)0)->time), sizeof( ((challenge_t *)0)->time ) },
+	{ "int", "pingTime", (int)(size_t)(&((challenge_t *)0)->pingTime), sizeof( ((challenge_t *)0)->pingTime ) },
+	{ "bool", "connected", (int)(size_t)(&((challenge_t *)0)->connected), sizeof( ((challenge_t *)0)->connected ) },
+	{ "authState_t", "authState", (int)(size_t)(&((challenge_t *)0)->authState), sizeof( ((challenge_t *)0)->authState ) },
+	{ "authReply_t", "authReply", (int)(size_t)(&((challenge_t *)0)->authReply), sizeof( ((challenge_t *)0)->authReply ) },
+	{ "authReplyMsg_t", "authReplyMsg", (int)(size_t)(&((challenge_t *)0)->authReplyMsg), sizeof( ((challenge_t *)0)->authReplyMsg ) },
+	{ "idStr", "authReplyPrint", (int)(size_t)(&((challenge_t *)0)->authReplyPrint), sizeof( ((challenge_t *)0)->authReplyPrint ) },
+	{ "char[12]", "guid", (int)(size_t)(&((challenge_t *)0)->guid), sizeof( ((challenge_t *)0)->guid ) },
+	{ NULL, 0 }
+};
+
+static classVariableInfo_t serverClient_t_typeInfo[] = {
+	{ "int", "clientId", (int)(size_t)(&((serverClient_t *)0)->clientId), sizeof( ((serverClient_t *)0)->clientId ) },
+	{ "serverClientState_t", "clientState", (int)(size_t)(&((serverClient_t *)0)->clientState), sizeof( ((serverClient_t *)0)->clientState ) },
+	{ "int", "clientPrediction", (int)(size_t)(&((serverClient_t *)0)->clientPrediction), sizeof( ((serverClient_t *)0)->clientPrediction ) },
+	{ "int", "clientAheadTime", (int)(size_t)(&((serverClient_t *)0)->clientAheadTime), sizeof( ((serverClient_t *)0)->clientAheadTime ) },
+	{ "int", "clientRate", (int)(size_t)(&((serverClient_t *)0)->clientRate), sizeof( ((serverClient_t *)0)->clientRate ) },
+	{ "int", "clientPing", (int)(size_t)(&((serverClient_t *)0)->clientPing), sizeof( ((serverClient_t *)0)->clientPing ) },
+	{ "int", "gameInitSequence", (int)(size_t)(&((serverClient_t *)0)->gameInitSequence), sizeof( ((serverClient_t *)0)->gameInitSequence ) },
+	{ "int", "gameFrame", (int)(size_t)(&((serverClient_t *)0)->gameFrame), sizeof( ((serverClient_t *)0)->gameFrame ) },
+	{ "int", "gameTime", (int)(size_t)(&((serverClient_t *)0)->gameTime), sizeof( ((serverClient_t *)0)->gameTime ) },
+	{ "idMsgChannel", "channel", (int)(size_t)(&((serverClient_t *)0)->channel), sizeof( ((serverClient_t *)0)->channel ) },
+	{ "int", "lastConnectTime", (int)(size_t)(&((serverClient_t *)0)->lastConnectTime), sizeof( ((serverClient_t *)0)->lastConnectTime ) },
+	{ "int", "lastEmptyTime", (int)(size_t)(&((serverClient_t *)0)->lastEmptyTime), sizeof( ((serverClient_t *)0)->lastEmptyTime ) },
+	{ "int", "lastPingTime", (int)(size_t)(&((serverClient_t *)0)->lastPingTime), sizeof( ((serverClient_t *)0)->lastPingTime ) },
+	{ "int", "lastSnapshotTime", (int)(size_t)(&((serverClient_t *)0)->lastSnapshotTime), sizeof( ((serverClient_t *)0)->lastSnapshotTime ) },
+	{ "int", "lastPacketTime", (int)(size_t)(&((serverClient_t *)0)->lastPacketTime), sizeof( ((serverClient_t *)0)->lastPacketTime ) },
+	{ "int", "lastInputTime", (int)(size_t)(&((serverClient_t *)0)->lastInputTime), sizeof( ((serverClient_t *)0)->lastInputTime ) },
+	{ "int", "snapshotSequence", (int)(size_t)(&((serverClient_t *)0)->snapshotSequence), sizeof( ((serverClient_t *)0)->snapshotSequence ) },
+	{ "int", "acknowledgeSnapshotSequence", (int)(size_t)(&((serverClient_t *)0)->acknowledgeSnapshotSequence), sizeof( ((serverClient_t *)0)->acknowledgeSnapshotSequence ) },
+	{ "int", "numDuplicatedUsercmds", (int)(size_t)(&((serverClient_t *)0)->numDuplicatedUsercmds), sizeof( ((serverClient_t *)0)->numDuplicatedUsercmds ) },
+	{ "char[12]", "guid", (int)(size_t)(&((serverClient_t *)0)->guid), sizeof( ((serverClient_t *)0)->guid ) },
+	{ NULL, 0 }
+};
+
+static classVariableInfo_t idAsyncServer_typeInfo[] = {
+	{ "bool", "active", (int)(size_t)(&((idAsyncServer *)0)->active), sizeof( ((idAsyncServer *)0)->active ) },
+	{ "int", "realTime", (int)(size_t)(&((idAsyncServer *)0)->realTime), sizeof( ((idAsyncServer *)0)->realTime ) },
+	{ "int", "serverTime", (int)(size_t)(&((idAsyncServer *)0)->serverTime), sizeof( ((idAsyncServer *)0)->serverTime ) },
+	{ "idPort", "serverPort", (int)(size_t)(&((idAsyncServer *)0)->serverPort), sizeof( ((idAsyncServer *)0)->serverPort ) },
+	{ "int", "serverId", (int)(size_t)(&((idAsyncServer *)0)->serverId), sizeof( ((idAsyncServer *)0)->serverId ) },
+	{ "int", "serverDataChecksum", (int)(size_t)(&((idAsyncServer *)0)->serverDataChecksum), sizeof( ((idAsyncServer *)0)->serverDataChecksum ) },
+	{ "int", "localClientNum", (int)(size_t)(&((idAsyncServer *)0)->localClientNum), sizeof( ((idAsyncServer *)0)->localClientNum ) },
+	{ "challenge_t[1024]", "challenges", (int)(size_t)(&((idAsyncServer *)0)->challenges), sizeof( ((idAsyncServer *)0)->challenges ) },
+	{ "serverClient_t[32]", "clients", (int)(size_t)(&((idAsyncServer *)0)->clients), sizeof( ((idAsyncServer *)0)->clients ) },
+	{ "usercmd_t[8192]", "userCmds", (int)(size_t)(&((idAsyncServer *)0)->userCmds), sizeof( ((idAsyncServer *)0)->userCmds ) },
+	{ "int", "gameInitId", (int)(size_t)(&((idAsyncServer *)0)->gameInitId), sizeof( ((idAsyncServer *)0)->gameInitId ) },
+	{ "int", "gameFrame", (int)(size_t)(&((idAsyncServer *)0)->gameFrame), sizeof( ((idAsyncServer *)0)->gameFrame ) },
+	{ "int", "gameTime", (int)(size_t)(&((idAsyncServer *)0)->gameTime), sizeof( ((idAsyncServer *)0)->gameTime ) },
+	{ "int", "gameTimeResidual", (int)(size_t)(&((idAsyncServer *)0)->gameTimeResidual), sizeof( ((idAsyncServer *)0)->gameTimeResidual ) },
+	{ "netadr_t", "rconAddress", (int)(size_t)(&((idAsyncServer *)0)->rconAddress), sizeof( ((idAsyncServer *)0)->rconAddress ) },
+	{ "int", "nextHeartbeatTime", (int)(size_t)(&((idAsyncServer *)0)->nextHeartbeatTime), sizeof( ((idAsyncServer *)0)->nextHeartbeatTime ) },
+	{ "int", "nextAsyncStatsTime", (int)(size_t)(&((idAsyncServer *)0)->nextAsyncStatsTime), sizeof( ((idAsyncServer *)0)->nextAsyncStatsTime ) },
+	{ "bool", "serverReloadingEngine", (int)(size_t)(&((idAsyncServer *)0)->serverReloadingEngine), sizeof( ((idAsyncServer *)0)->serverReloadingEngine ) },
+	{ "bool", "noRconOutput", (int)(size_t)(&((idAsyncServer *)0)->noRconOutput), sizeof( ((idAsyncServer *)0)->noRconOutput ) },
+	{ "int", "lastAuthTime", (int)(size_t)(&((idAsyncServer *)0)->lastAuthTime), sizeof( ((idAsyncServer *)0)->lastAuthTime ) },
+	{ "int[60]", "stats_outrate", (int)(size_t)(&((idAsyncServer *)0)->stats_outrate), sizeof( ((idAsyncServer *)0)->stats_outrate ) },
+	{ "int", "stats_current", (int)(size_t)(&((idAsyncServer *)0)->stats_current), sizeof( ((idAsyncServer *)0)->stats_current ) },
+	{ "int", "stats_average_sum", (int)(size_t)(&((idAsyncServer *)0)->stats_average_sum), sizeof( ((idAsyncServer *)0)->stats_average_sum ) },
+	{ "int", "stats_max", (int)(size_t)(&((idAsyncServer *)0)->stats_max), sizeof( ((idAsyncServer *)0)->stats_max ) },
+	{ "int", "stats_max_index", (int)(size_t)(&((idAsyncServer *)0)->stats_max_index), sizeof( ((idAsyncServer *)0)->stats_max_index ) },
+	{ NULL, 0 }
+};
+
 static classVariableInfo_t idCompressor_typeInfo[] = {
+	{ NULL, 0 }
+};
+
+static classVariableInfo_t master_t_typeInfo[] = {
+	{ "idCVar *", "var", (int)(size_t)(&((master_t *)0)->var), sizeof( ((master_t *)0)->var ) },
+	{ "netadr_t", "address", (int)(size_t)(&((master_t *)0)->address), sizeof( ((master_t *)0)->address ) },
+	{ "bool", "resolved", (int)(size_t)(&((master_t *)0)->resolved), sizeof( ((master_t *)0)->resolved ) },
+	{ NULL, 0 }
+};
+
+static classVariableInfo_t idAsyncNetwork_typeInfo[] = {
+	{ NULL, 0 }
+};
+
+static classVariableInfo_t buttonState_t_typeInfo[] = {
+	{ "int", "on", (int)(size_t)(&((buttonState_t *)0)->on), sizeof( ((buttonState_t *)0)->on ) },
+	{ "bool", "held", (int)(size_t)(&((buttonState_t *)0)->held), sizeof( ((buttonState_t *)0)->held ) },
+	{ NULL, 0 }
+};
+
+static classVariableInfo_t idUsercmdGenLocal_typeInfo[] = {
+	{ "idVec3", "viewangles", (int)(size_t)(&((idUsercmdGenLocal *)0)->viewangles), sizeof( ((idUsercmdGenLocal *)0)->viewangles ) },
+	{ "int", "flags", (int)(size_t)(&((idUsercmdGenLocal *)0)->flags), sizeof( ((idUsercmdGenLocal *)0)->flags ) },
+	{ "int", "impulse", (int)(size_t)(&((idUsercmdGenLocal *)0)->impulse), sizeof( ((idUsercmdGenLocal *)0)->impulse ) },
+	{ "buttonState_t", "toggled_crouch", (int)(size_t)(&((idUsercmdGenLocal *)0)->toggled_crouch), sizeof( ((idUsercmdGenLocal *)0)->toggled_crouch ) },
+	{ "buttonState_t", "toggled_run", (int)(size_t)(&((idUsercmdGenLocal *)0)->toggled_run), sizeof( ((idUsercmdGenLocal *)0)->toggled_run ) },
+	{ "buttonState_t", "toggled_zoom", (int)(size_t)(&((idUsercmdGenLocal *)0)->toggled_zoom), sizeof( ((idUsercmdGenLocal *)0)->toggled_zoom ) },
+	{ "int[89]", "buttonState", (int)(size_t)(&((idUsercmdGenLocal *)0)->buttonState), sizeof( ((idUsercmdGenLocal *)0)->buttonState ) },
+	{ "bool[309]", "keyState", (int)(size_t)(&((idUsercmdGenLocal *)0)->keyState), sizeof( ((idUsercmdGenLocal *)0)->keyState ) },
+	{ "int", "inhibitCommands", (int)(size_t)(&((idUsercmdGenLocal *)0)->inhibitCommands), sizeof( ((idUsercmdGenLocal *)0)->inhibitCommands ) },
+	{ "int", "lastCommandTime", (int)(size_t)(&((idUsercmdGenLocal *)0)->lastCommandTime), sizeof( ((idUsercmdGenLocal *)0)->lastCommandTime ) },
+	{ "bool", "initialized", (int)(size_t)(&((idUsercmdGenLocal *)0)->initialized), sizeof( ((idUsercmdGenLocal *)0)->initialized ) },
+	{ "usercmd_t", "cmd", (int)(size_t)(&((idUsercmdGenLocal *)0)->cmd), sizeof( ((idUsercmdGenLocal *)0)->cmd ) },
+	{ "usercmd_t[64]", "buffered", (int)(size_t)(&((idUsercmdGenLocal *)0)->buffered), sizeof( ((idUsercmdGenLocal *)0)->buffered ) },
+	{ "int", "continuousMouseX", (int)(size_t)(&((idUsercmdGenLocal *)0)->continuousMouseX), sizeof( ((idUsercmdGenLocal *)0)->continuousMouseX ) },
+	{ "int", "continuousMouseY", (int)(size_t)(&((idUsercmdGenLocal *)0)->continuousMouseY), sizeof( ((idUsercmdGenLocal *)0)->continuousMouseY ) },
+	{ "int", "mouseButton", (int)(size_t)(&((idUsercmdGenLocal *)0)->mouseButton), sizeof( ((idUsercmdGenLocal *)0)->mouseButton ) },
+	{ "bool", "mouseDown", (int)(size_t)(&((idUsercmdGenLocal *)0)->mouseDown), sizeof( ((idUsercmdGenLocal *)0)->mouseDown ) },
+	{ "int", "mouseDx", (int)(size_t)(&((idUsercmdGenLocal *)0)->mouseDx), sizeof( ((idUsercmdGenLocal *)0)->mouseDx ) },
+	{ "int", "mouseDy", (int)(size_t)(&((idUsercmdGenLocal *)0)->mouseDy), sizeof( ((idUsercmdGenLocal *)0)->mouseDy ) },
+	{ "float[6]", "joystickAxis", (int)(size_t)(&((idUsercmdGenLocal *)0)->joystickAxis), sizeof( ((idUsercmdGenLocal *)0)->joystickAxis ) },
+	{ "int", "pollTime", (int)(size_t)(&((idUsercmdGenLocal *)0)->pollTime), sizeof( ((idUsercmdGenLocal *)0)->pollTime ) },
+	{ "int", "lastPollTime", (int)(size_t)(&((idUsercmdGenLocal *)0)->lastPollTime), sizeof( ((idUsercmdGenLocal *)0)->lastPollTime ) },
+	{ "float", "lastLookValuePitch", (int)(size_t)(&((idUsercmdGenLocal *)0)->lastLookValuePitch), sizeof( ((idUsercmdGenLocal *)0)->lastLookValuePitch ) },
+	{ "float", "lastLookValueYaw", (int)(size_t)(&((idUsercmdGenLocal *)0)->lastLookValueYaw), sizeof( ((idUsercmdGenLocal *)0)->lastLookValueYaw ) },
+	{ "bool", "heldJump", (int)(size_t)(&((idUsercmdGenLocal *)0)->heldJump), sizeof( ((idUsercmdGenLocal *)0)->heldJump ) },
 	{ NULL, 0 }
 };
 
@@ -4022,7 +4724,7 @@ static classVariableInfo_t idInteraction_typeInfo[] = {
 	{ "idInteraction *", "lightPrev", (int)(size_t)(&((idInteraction *)0)->lightPrev), sizeof( ((idInteraction *)0)->lightPrev ) },
 	{ "idInteraction *", "entityNext", (int)(size_t)(&((idInteraction *)0)->entityNext), sizeof( ((idInteraction *)0)->entityNext ) },
 	{ "idInteraction *", "entityPrev", (int)(size_t)(&((idInteraction *)0)->entityPrev), sizeof( ((idInteraction *)0)->entityPrev ) },
-	{ "idInteraction::enum_67", "frustumState", (int)(size_t)(&((idInteraction *)0)->frustumState), sizeof( ((idInteraction *)0)->frustumState ) },
+	{ "idInteraction::enum_85", "frustumState", (int)(size_t)(&((idInteraction *)0)->frustumState), sizeof( ((idInteraction *)0)->frustumState ) },
 	{ "idFrustum", "frustum", (int)(size_t)(&((idInteraction *)0)->frustum), sizeof( ((idInteraction *)0)->frustum ) },
 	{ "areaNumRef_t *", "frustumAreas", (int)(size_t)(&((idInteraction *)0)->frustumAreas), sizeof( ((idInteraction *)0)->frustumAreas ) },
 	{ "int", "dynamicModelFrameCount", (int)(size_t)(&((idInteraction *)0)->dynamicModelFrameCount), sizeof( ((idInteraction *)0)->dynamicModelFrameCount ) },
@@ -4579,10 +5281,10 @@ static classVariableInfo_t pcmwaveformat_s_typeInfo[] = {
 	{ NULL, 0 }
 };
 
-static TYPEGEN_UNUSED classVariableInfo_t waveformatextensible_s_class_207_typeInfo[] = {
-//	{ "word", "wValidBitsPerSample", (int)(size_t)(&((waveformatextensible_s::class_207 *)0)->wValidBitsPerSample), sizeof( ((waveformatextensible_s::class_207 *)0)->wValidBitsPerSample ) },
-//	{ "word", "wSamplesPerBlock", (int)(size_t)(&((waveformatextensible_s::class_207 *)0)->wSamplesPerBlock), sizeof( ((waveformatextensible_s::class_207 *)0)->wSamplesPerBlock ) },
-//	{ "word", "wReserved", (int)(size_t)(&((waveformatextensible_s::class_207 *)0)->wReserved), sizeof( ((waveformatextensible_s::class_207 *)0)->wReserved ) },
+static TYPEGEN_UNUSED classVariableInfo_t waveformatextensible_s_class_223_typeInfo[] = {
+//	{ "word", "wValidBitsPerSample", (int)(size_t)(&((waveformatextensible_s::class_223 *)0)->wValidBitsPerSample), sizeof( ((waveformatextensible_s::class_223 *)0)->wValidBitsPerSample ) },
+//	{ "word", "wSamplesPerBlock", (int)(size_t)(&((waveformatextensible_s::class_223 *)0)->wSamplesPerBlock), sizeof( ((waveformatextensible_s::class_223 *)0)->wSamplesPerBlock ) },
+//	{ "word", "wReserved", (int)(size_t)(&((waveformatextensible_s::class_223 *)0)->wReserved), sizeof( ((waveformatextensible_s::class_223 *)0)->wReserved ) },
 	{ NULL, 0 }
 };
 
@@ -4836,14 +5538,6 @@ static classVariableInfo_t idSampleDecoder_typeInfo[] = {
 static classVariableInfo_t idSoundCache_typeInfo[] = {
 	{ "bool", "insideLevelLoad", (int)(size_t)(&((idSoundCache *)0)->insideLevelLoad), sizeof( ((idSoundCache *)0)->insideLevelLoad ) },
 	{ "idList < idSoundSample * >", "listCache", (int)(size_t)(&((idSoundCache *)0)->listCache), sizeof( ((idSoundCache *)0)->listCache ) },
-	{ NULL, 0 }
-};
-
-static classVariableInfo_t idUserInterface_typeInfo[] = {
-	{ NULL, 0 }
-};
-
-static classVariableInfo_t idUserInterfaceManager_typeInfo[] = {
 	{ NULL, 0 }
 };
 
@@ -5715,7 +6409,23 @@ static classTypeInfo_t classTypeInfo[] = {
 	{ "searchpath_t", "", sizeof(searchpath_t), searchpath_t_typeInfo },
 	{ "idDEntry", "idStrList", sizeof(idDEntry), idDEntry_typeInfo },
 	{ "idFileSystemLocal", "idFileSystem", sizeof(idFileSystemLocal), idFileSystemLocal_typeInfo },
+	{ "idMsgQueue", "", sizeof(idMsgQueue), idMsgQueue_typeInfo },
+	{ "idMsgChannel", "", sizeof(idMsgChannel), idMsgChannel_typeInfo },
+	{ "idUserInterface", "", sizeof(idUserInterface), idUserInterface_typeInfo },
+	{ "idUserInterfaceManager", "", sizeof(idUserInterfaceManager), idUserInterfaceManager_typeInfo },
+	{ "inServer_t", "", sizeof(inServer_t), inServer_t_typeInfo },
+	{ "networkServer_t", "", sizeof(networkServer_t), networkServer_t_typeInfo },
+	{ "idServerScan", "idList< networkServer_t >", sizeof(idServerScan), idServerScan_typeInfo },
+	{ "pakDlEntry_t", "", sizeof(pakDlEntry_t), pakDlEntry_t_typeInfo },
+	{ "idAsyncClient", "", sizeof(idAsyncClient), idAsyncClient_typeInfo },
+	{ "challenge_t", "", sizeof(challenge_t), challenge_t_typeInfo },
+	{ "serverClient_t", "", sizeof(serverClient_t), serverClient_t_typeInfo },
+	{ "idAsyncServer", "", sizeof(idAsyncServer), idAsyncServer_typeInfo },
 	{ "idCompressor", "idFile", sizeof(idCompressor), idCompressor_typeInfo },
+	{ "master_t", "", sizeof(master_t), master_t_typeInfo },
+	{ "idAsyncNetwork", "", sizeof(idAsyncNetwork), idAsyncNetwork_typeInfo },
+	{ "buttonState_t", "", sizeof(buttonState_t), buttonState_t_typeInfo },
+	{ "idUsercmdGenLocal", "idUsercmdGen", sizeof(idUsercmdGenLocal), idUsercmdGenLocal_typeInfo },
 	{ "idDemoFile", "idFile", sizeof(idDemoFile), idDemoFile_typeInfo },
 	{ "cinData_t", "", sizeof(cinData_t), cinData_t_typeInfo },
 	{ "idCinematic", "", sizeof(idCinematic), idCinematic_typeInfo },
@@ -5787,7 +6497,7 @@ static classTypeInfo_t classTypeInfo[] = {
 	{ "waveformatex_s", "", sizeof(waveformatex_s), waveformatex_s_typeInfo },
 	{ "waveformat_s", "", sizeof(waveformat_s), waveformat_s_typeInfo },
 	{ "pcmwaveformat_s", "", sizeof(pcmwaveformat_s), pcmwaveformat_s_typeInfo },
-//	{ "waveformatextensible_s::class_207", "", sizeof(waveformatextensible_s::class_207), waveformatextensible_s_class_207_typeInfo },
+//	{ "waveformatextensible_s::class_223", "", sizeof(waveformatextensible_s::class_223), waveformatextensible_s_class_223_typeInfo },
 	{ "waveformatextensible_s", "", sizeof(waveformatextensible_s), waveformatextensible_s_typeInfo },
 	{ "mminfo_s", "", sizeof(mminfo_s), mminfo_s_typeInfo },
 	{ "idWaveFile", "", sizeof(idWaveFile), idWaveFile_typeInfo },
@@ -5809,8 +6519,6 @@ static classTypeInfo_t classTypeInfo[] = {
 	{ "idSoundSample", "", sizeof(idSoundSample), idSoundSample_typeInfo },
 	{ "idSampleDecoder", "", sizeof(idSampleDecoder), idSampleDecoder_typeInfo },
 	{ "idSoundCache", "", sizeof(idSoundCache), idSoundCache_typeInfo },
-	{ "idUserInterface", "", sizeof(idUserInterface), idUserInterface_typeInfo },
-	{ "idUserInterfaceManager", "", sizeof(idUserInterfaceManager), idUserInterfaceManager_typeInfo },
 	{ "idListGUILocal", "idListGUI", sizeof(idListGUILocal), idListGUILocal_typeInfo },
 	{ "idRectangle", "", sizeof(idRectangle), idRectangle_typeInfo },
 	{ "idRegion", "", sizeof(idRegion), idRegion_typeInfo },

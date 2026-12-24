@@ -180,8 +180,35 @@ bool AdvTypeInfo_GetVar( const char *className, int index, const char **name, co
 	return true;
 }
 
+bool AdvTypeInfo_FindEnum( const char *typeName ) {
+	if ( !typeName || !typeName[0] ) return false;
+	for ( int i = 0; enumTypeInfo[i].typeName != NULL; i++ ) {
+		if ( idStr::Cmp( typeName, enumTypeInfo[i].typeName ) == 0 ) return true;
+	}
+	return false;
+}
+
+const char *AdvTypeInfo_EnumName( const char *typeName, int value ) {
+	if ( !typeName || !typeName[0] ) return NULL;
+	for ( int i = 0; enumTypeInfo[i].typeName != NULL; i++ ) {
+		if ( idStr::Cmp( typeName, enumTypeInfo[i].typeName ) != 0 ) continue;
+		const enumValueInfo_t *v = enumTypeInfo[i].values;
+		if ( !v ) return NULL;
+		for ( int j = 0; v[j].name != NULL; j++ ) {
+			if ( v[j].value == value ) return v[j].name;
+		}
+		return NULL;
+	}
+	return NULL;
+}
+
 bool AdvTypeInfo_HasClass( const char *className ) {
 	return idTypeInfoTools::FindClassInfo( className ) != NULL;
+}
+
+int AdvTypeInfo_ClassSize( const char *className ) {
+	const classTypeInfo_t *info = idTypeInfoTools::FindClassInfo( className );
+	return info ? (int)info->size : 0;
 }
 
 /*
